@@ -448,3 +448,5 @@ Future features:
 
 *Last Updated: March 1, 2026*
 *Version: 1.0.0*
+#   h t t p s - g i t h u b . c o m - u m a i r 4 7 9 - C r y p t o - A n a l y s i s - T r a d i n g - A l e r t  
+ 
