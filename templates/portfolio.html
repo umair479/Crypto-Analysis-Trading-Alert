@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+{% block title %}Portfolio — CryptoBot Pro{% endblock %}
+{% block page_title %}Portfolio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-row">
+        <div>
+            <h1>Portfolio</h1>
+            <p>Track your crypto holdings and performance</p>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openAddModal()">
+            <i class="fas fa-plus"></i> Add Holding
+        </button>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="stat-grid mb-24">
+    <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-wallet"></i></div>
+        <div class="stat-body">
+            <div class="stat-label">Total Value</div>
+            <div class="stat-value" id="totalValue">$0.00</div>
+            <span class="stat-change neutral" id="totalChange">--</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-chart-line"></i></div>
+        <div class="stat-body">
+            <div class="stat-label">Total P&amp;L</div>
+            <div class="stat-value" id="totalPnl">$0.00</div>
+            <span class="stat-change neutral" id="pnlPct">--</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple"><i class="fas fa-coins"></i></div>
+        <div class="stat-body">
+            <div class="stat-label">Holdings</div>
+            <div class="stat-value" id="holdingsCount">0</div>
+            <span class="stat-change neutral">Assets</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon yellow"><i class="fas fa-shield-alt"></i></div>
+        <div class="stat-body">
+            <div class="stat-label">Best Performer</div>
+            <div class="stat-value" id="bestPerformer">--</div>
+            <span class="stat-change up" id="bestPct">--</span>
+        </div>
+    </div>
+</div>
+
+<!-- Holdings Table + Allocation Chart -->
+<div class="grid-2 mb-24" style="grid-template-columns:2fr 1fr">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-list"></i> Holdings</div>
+            <button class="btn btn-secondary btn-sm" onclick="refreshPrices()"><i class="fas fa-sync-alt"></i> Update Prices</button>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Asset</th>
+                        <th>Amount</th>
+                        <th>Avg Price</th>
+                        <th>Current</th>
+                        <th>Value</th>
+                        <th>P&amp;L</th>
+                        <th>24h</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="holdingsBody">
+                    <tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted)">No holdings yet. Add your first holding.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-chart-pie"></i> Allocation</div>
+        </div>
+        <div id="allocationChart" style="height:280px"></div>
+    </div>
+</div>
+
+<!-- Performance Chart -->
+<div class="card mb-24">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-chart-area"></i> Portfolio Performance</div>
+        <div class="tf-selector">
+            <button class="tf-btn active" data-days="7">7D</button>
+            <button class="tf-btn" data-days="30">30D</button>
+            <button class="tf-btn" data-days="90">90D</button>
+        </div>
+    </div>
+    <div id="performanceChart" style="height:280px"></div>
+</div>
+
+<!-- Add Holding Modal -->
+<div class="modal-overlay" id="addModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <span class="modal-title">Add Holding</span>
+            <button class="modal-close" onclick="closeModal('addModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="addHoldingForm">
+                <div class="form-group">
+                    <label class="form-label">Symbol</label>
+                    <input type="text" class="form-control" id="hSymbol" placeholder="BTC, ETH, ADA..." required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Amount</label>
+                    <input type="number" class="form-control" id="hAmount" step="0.00000001" placeholder="0.5" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Average Buy Price (USD)</label>
+                    <input type="number" class="form-control" id="hAvgPrice" step="0.01" placeholder="45000.00" required>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('addModal')">Cancel</button>
+            <button class="btn btn-primary" onclick="addHolding()">Add Holding</button>
+        </div>
+    </div>
+</div>
+
+<style>.mb-24{margin-bottom:24px}</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Local portfolio storage (demo — in production this would be server-side)
+let holdings = JSON.parse(localStorage.getItem('portfolio_holdings') || '[]');
+let liveprices = {};
+let allocChart = null;
+let perfChart  = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    refreshPrices();
+    renderPerformanceChart(7);
+    document.querySelectorAll('.tf-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            renderPerformanceChart(parseInt(this.dataset.days));
+        });
+    });
+});
+
+async function refreshPrices() {
+    if (holdings.length === 0) { renderHoldings(); renderAllocation(); updateSummary(); return; }
+    const syms = [...new Set(holdings.map(h => h.symbol.toUpperCase() + 'USDT'))];
+    try {
+        const res = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(syms)));
+        const data = await res.json();
+        data.forEach(t => {
+            const sym = t.symbol.replace('USDT','');
+            liveprices[sym] = { price: parseFloat(t.lastPrice), change: parseFloat(t.priceChangePercent) };
+        });
+    } catch(e) {}
+    renderHoldings();
+    renderAllocation();
+    updateSummary();
+}
+
+function renderHoldings() {
+    const tbody = document.getElementById('holdingsBody');
+    if (holdings.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted)">No holdings yet. Add your first holding.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = holdings.map((h, idx) => {
+        const lp = liveprices[h.symbol.toUpperCase()] || {};
+        const cur = lp.price || h.avgPrice;
+        const val = cur * h.amount;
+        const cost = h.avgPrice * h.amount;
+        const pnl = val - cost;
+        const pnlPct = cost > 0 ? (pnl/cost*100) : 0;
+        const chg24 = lp.change || 0;
+        return `
+        <tr>
+            <td><strong>${h.symbol.toUpperCase()}</strong></td>
+            <td class="mono">${parseFloat(h.amount).toLocaleString('en-US',{maximumFractionDigits:8})}</td>
+            <td class="mono">$${parseFloat(h.avgPrice).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+            <td class="mono">$${cur.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+            <td class="mono fw-700">$${val.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+            <td class="mono ${pnl>=0?'text-green':'text-red'}">${pnl>=0?'+':''}$${Math.abs(pnl).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}<br><small>${pnlPct>=0?'+':''}${pnlPct.toFixed(2)}%</small></td>
+            <td class="${chg24>=0?'text-green':'text-red'} mono">${chg24>=0?'+':''}${chg24.toFixed(2)}%</td>
+            <td><button class="btn btn-danger btn-sm btn-icon" onclick="removeHolding(${idx})" title="Remove"><i class="fas fa-trash"></i></button></td>
+        </tr>`;
+    }).join('');
+}
+
+function renderAllocation() {
+    const el = document.getElementById('allocationChart');
+    if (holdings.length === 0) { el.innerHTML = '<div class="empty-state"><i class="fas fa-chart-pie"></i><p>Add holdings to see allocation</p></div>'; return; }
+
+    const labels = holdings.map(h => h.symbol.toUpperCase());
+    const values = holdings.map(h => {
+        const lp = liveprices[h.symbol.toUpperCase()] || {};
+        return (lp.price || h.avgPrice) * h.amount;
+    });
+
+    const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+    const opts = {
+        series: values,
+        labels: labels,
+        chart: { type: 'donut', height: 280, background: 'transparent', foreColor: isDark?'#94a3b8':'#475569' },
+        theme: { mode: isDark?'dark':'light' },
+        colors: ['#3b82f6','#10b981','#f59e0b','#8b5cf6','#ef4444','#06b6d4'],
+        legend: { show: true, labels: { colors: isDark?'#94a3b8':'#475569' } },
+        plotOptions: { pie: { donut: { size: '65%', labels: { show: true, total: { show: true, color: isDark?'#94a3b8':'#475569', label: 'Total' } } } } },
+        dataLabels: { enabled: true, style: { colors: ['#fff'] } },
+        tooltip: { theme: isDark?'dark':'light' },
+    };
+    if (allocChart) allocChart.destroy();
+    allocChart = new ApexCharts(el, opts);
+    allocChart.render();
+}
+
+function updateSummary() {
+    let totalVal = 0, totalCost = 0;
+    let best = null, bestPct = -Infinity;
+
+    holdings.forEach(h => {
+        const lp = liveprices[h.symbol.toUpperCase()] || {};
+        const cur = lp.price || h.avgPrice;
+        const val = cur * h.amount;
+        const cost = h.avgPrice * h.amount;
+        totalVal += val;
+        totalCost += cost;
+        const pct = cost > 0 ? (val-cost)/cost*100 : 0;
+        if (pct > bestPct) { bestPct = pct; best = h.symbol.toUpperCase(); }
+    });
+
+    const pnl = totalVal - totalCost;
+    const pnlPct = totalCost > 0 ? pnl/totalCost*100 : 0;
+
+    document.getElementById('totalValue').textContent = '$' + totalVal.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+    document.getElementById('totalPnl').textContent   = (pnl>=0?'+':'') + '$' + Math.abs(pnl).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+    document.getElementById('pnlPct').textContent     = (pnlPct>=0?'+':'') + pnlPct.toFixed(2) + '%';
+    document.getElementById('pnlPct').className       = 'stat-change ' + (pnlPct>=0?'up':'down');
+    document.getElementById('holdingsCount').textContent = holdings.length;
+    document.getElementById('bestPerformer').textContent = best || '--';
+    document.getElementById('bestPct').textContent = bestPct > -Infinity ? (bestPct>=0?'+':'') + bestPct.toFixed(2)+'%' : '--';
+}
+
+function renderPerformanceChart(days) {
+    const el = document.getElementById('performanceChart');
+    const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+
+    // Simulate portfolio value history based on current holdings
+    const now = Date.now();
+    const data = [];
+    let base = 0;
+    holdings.forEach(h => { base += (liveprices[h.symbol.toUpperCase()]?.price || h.avgPrice) * h.amount; });
+    if (base === 0) base = 10000;
+
+    for (let i = days; i >= 0; i--) {
+        const t = now - i * 86400000;
+        const noise = (Math.random() - 0.48) * base * 0.03;
+        base = Math.max(base + noise, base * 0.5);
+        data.push([t, parseFloat(base.toFixed(2))]);
+    }
+
+    const opts = {
+        series: [{ name: 'Portfolio Value', data }],
+        chart: { type: 'area', height: 280, background: 'transparent', foreColor: isDark?'#94a3b8':'#475569', toolbar: { show: false }, animations: { enabled: false } },
+        theme: { mode: isDark?'dark':'light' },
+        stroke: { curve: 'smooth', width: 2, colors: ['#3b82f6'] },
+        fill: { type: 'gradient', gradient: { shade: 'dark', type: 'vertical', opacityFrom: 0.3, opacityTo: 0.02 } },
+        xaxis: { type: 'datetime', labels: { style: { colors: isDark?'#475569':'#94a3b8' } } },
+        yaxis: { labels: { style: { colors: isDark?'#475569':'#94a3b8' }, formatter: v => '$' + v.toLocaleString('en-US',{maximumFractionDigits:0}) } },
+        grid: { borderColor: isDark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)', strokeDashArray: 3 },
+        tooltip: { theme: isDark?'dark':'light', y: { formatter: v => '$' + v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) } },
+        dataLabels: { enabled: false },
+        legend: { show: false },
+    };
+    if (perfChart) perfChart.destroy();
+    perfChart = new ApexCharts(el, opts);
+    perfChart.render();
+}
+
+function openAddModal() { document.getElementById('addModal').classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+function addHolding() {
+    const sym   = document.getElementById('hSymbol').value.trim().toUpperCase();
+    const amt   = parseFloat(document.getElementById('hAmount').value);
+    const price = parseFloat(document.getElementById('hAvgPrice').value);
+    if (!sym || isNaN(amt) || isNaN(price) || amt <= 0 || price <= 0) {
+        showNotification('Please fill all fields correctly', 'error'); return;
+    }
+    holdings.push({ symbol: sym, amount: amt, avgPrice: price });
+    localStorage.setItem('portfolio_holdings', JSON.stringify(holdings));
+    closeModal('addModal');
+    document.getElementById('addHoldingForm').reset();
+    refreshPrices();
+    showNotification(sym + ' added to portfolio', 'success');
+}
+
+function removeHolding(idx) {
+    if (!confirm('Remove this holding?')) return;
+    holdings.splice(idx, 1);
+    localStorage.setItem('portfolio_holdings', JSON.stringify(holdings));
+    refreshPrices();
+    showNotification('Holding removed', 'warning');
+}
+
+// Close modal on overlay click
+document.getElementById('addModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal('addModal');
+});
+</script>
+{% endblock %}

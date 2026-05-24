@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}Analytics — CryptoBot Pro{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-row">
+        <div>
+            <h1>Advanced Analytics</h1>
+            <p>Technical indicators, performance metrics &amp; signal analysis</p>
+        </div>
+        <div class="d-flex gap-8">
+            <div class="tf-selector">
+                <button class="tf-btn" data-hours="6">6H</button>
+                <button class="tf-btn active" data-hours="24">1D</button>
+                <button class="tf-btn" data-hours="72">3D</button>
+                <button class="tf-btn" data-hours="168">1W</button>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="refreshAnalytics()"><i class="fas fa-sync-alt"></i></button>
+        </div>
+    </div>
+</div>
+
+<!-- Bollinger Bands -->
+<div class="card mb-24">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-chart-area"></i> Bollinger Bands</div>
+        <span style="font-size:11px;color:var(--text-muted)">20-period, 2σ</span>
+    </div>
+    <div id="bollingerChart" style="height:320px"></div>
+</div>
+
+<!-- RSI + MACD side by side -->
+<div class="grid-2 mb-24">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-wave-square"></i> RSI (14)</div>
+        </div>
+        <div id="rsiAnalyticsChart" style="height:260px"></div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-chart-bar"></i> MACD (12,26,9)</div>
+        </div>
+        <div id="macdAnalyticsChart" style="height:260px"></div>
+    </div>
+</div>
+
+<!-- Signal Distribution + SMA -->
+<div class="grid-2 mb-24">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-pie-chart"></i> Signal Distribution</div>
+        </div>
+        <div id="signalDistChart" style="height:260px"></div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-chart-line"></i> Price vs SMA (20)</div>
+        </div>
+        <div id="smaChart" style="height:260px"></div>
+    </div>
+</div>
+
+<!-- Signal Timeline -->
+<div class="card mb-24">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-calendar-alt"></i> Signal Timeline (Last 7 Days)</div>
+    </div>
+    <div id="signalTimelineChart" style="height:260px"></div>
+</div>
+
+<style>.mb-24{margin-bottom:24px}</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentHours = 24;
+
+function apexTheme() {
+    const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+    return {
+        theme: { mode: isDark ? 'dark' : 'light' },
+        chart: { background: 'transparent', foreColor: isDark ? '#94a3b8' : '#475569', toolbar: { show: false }, animations: { enabled: false } },
+        grid: { borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)', strokeDashArray: 3 },
+        tooltip: { theme: isDark ? 'dark' : 'light' },
+        xaxis: { labels: { style: { colors: isDark ? '#475569' : '#94a3b8' } } },
+        yaxis: { labels: { style: { colors: isDark ? '#475569' : '#94a3b8' } } },
+    };
+}
+
+let charts = {};
+
+async function refreshAnalytics() {
+    await Promise.all([
+        loadBollinger(currentHours),
+        loadRSI(currentHours),
+        loadMACD(currentHours),
+        loadSMA(currentHours),
+        loadSignalDist(),
+        loadSignalTimeline(),
+    ]);
+}
+
+async function loadBollinger(hours) {
+    try {
+        const res = await fetch('/api/technical/bollinger?hours=' + hours);
+        const d = await res.json();
+        if (d.error || !d.timestamps) { showEmpty('bollingerChart'); return; }
+
+        const ts = d.timestamps;
+        const opts = {
+            ...apexTheme(),
+            series: [
+                { name: 'Upper Band', data: ts.map((t,i) => [t, parseFloat((d.upper[i]||0).toFixed(2))]) },
+                { name: 'Middle (SMA)', data: ts.map((t,i) => [t, parseFloat((d.middle[i]||0).toFixed(2))]) },
+                { name: 'Lower Band', data: ts.map((t,i) => [t, parseFloat((d.lower[i]||0).toFixed(2))]) },
+                { name: 'Close', data: ts.map((t,i) => [t, parseFloat((d.close[i]||0).toFixed(2))]) },
+            ],
+            chart: { ...apexTheme().chart, type: 'line', height: 320 },
+            stroke: { curve: 'smooth', width: [1,2,1,2], dashArray: [4,0,4,0] },
+            colors: ['#ef4444','#3b82f6','#10b981','#f59e0b'],
+            xaxis: { ...apexTheme().xaxis, type: 'datetime' },
+            dataLabels: { enabled: false },
+            legend: { show: true, labels: { colors: ['#94a3b8'] } },
+            fill: { type: ['solid','solid','solid','solid'] },
+        };
+        if (charts.bollinger) charts.bollinger.destroy();
+        charts.bollinger = new ApexCharts(document.getElementById('bollingerChart'), opts);
+        charts.bollinger.render();
+    } catch(e) { showEmpty('bollingerChart'); }
+}
+
+async function loadRSI(hours) {
+    try {
+        const res = await fetch('/api/technical/rsi?hours=' + hours);
+        const d = await res.json();
+        if (d.error || !d.timestamps) { showEmpty('rsiAnalyticsChart'); return; }
+
+        const opts = {
+            ...apexTheme(),
+            series: [{ name: 'RSI', data: d.timestamps.map((t,i) => [t, parseFloat((d.rsi[i]||0).toFixed(2))]) }],
+            chart: { ...apexTheme().chart, type: 'area', height: 260 },
+            stroke: { curve: 'smooth', width: 2, colors: ['#3b82f6'] },
+            fill: { type: 'gradient', gradient: { shade: 'dark', type: 'vertical', opacityFrom: 0.3, opacityTo: 0.02 } },
+            annotations: {
+                yaxis: [
+                    { y: 70, borderColor: '#ef4444', label: { text: 'Overbought (70)', style: { color: '#ef4444', background: 'transparent', fontSize: '10px' } } },
+                    { y: 30, borderColor: '#10b981', label: { text: 'Oversold (30)', style: { color: '#10b981', background: 'transparent', fontSize: '10px' } } },
+                ]
+            },
+            xaxis: { ...apexTheme().xaxis, type: 'datetime' },
+            yaxis: { ...apexTheme().yaxis, min: 0, max: 100 },
+            dataLabels: { enabled: false },
+            legend: { show: false },
+        };
+        if (charts.rsi) charts.rsi.destroy();
+        charts.rsi = new ApexCharts(document.getElementById('rsiAnalyticsChart'), opts);
+        charts.rsi.render();
+    } catch(e) { showEmpty('rsiAnalyticsChart'); }
+}
+
+async function loadMACD(hours) {
+    try {
+        const res = await fetch('/api/technical/macd?hours=' + hours);
+        const d = await res.json();
+        if (d.error || !d.timestamps) { showEmpty('macdAnalyticsChart'); return; }
+
+        const opts = {
+            ...apexTheme(),
+            series: [
+                { name: 'MACD', data: d.timestamps.map((t,i) => [t, parseFloat((d.macd[i]||0).toFixed(4))]) },
+                { name: 'Signal', data: d.timestamps.map((t,i) => [t, parseFloat((d.signal[i]||0).toFixed(4))]) },
+            ],
+            chart: { ...apexTheme().chart, type: 'line', height: 260 },
+            stroke: { curve: 'smooth', width: [2,2], colors: ['#3b82f6','#f59e0b'] },
+            xaxis: { ...apexTheme().xaxis, type: 'datetime' },
+            dataLabels: { enabled: false },
+            legend: { show: true, labels: { colors: ['#94a3b8'] } },
+        };
+        if (charts.macd) charts.macd.destroy();
+        charts.macd = new ApexCharts(document.getElementById('macdAnalyticsChart'), opts);
+        charts.macd.render();
+    } catch(e) { showEmpty('macdAnalyticsChart'); }
+}
+
+async function loadSMA(hours) {
+    try {
+        const res = await fetch('/api/technical/sma?hours=' + hours);
+        const d = await res.json();
+        if (d.error || !d.timestamps) { showEmpty('smaChart'); return; }
+
+        const opts = {
+            ...apexTheme(),
+            series: [
+                { name: 'Close', data: d.timestamps.map((t,i) => [t, parseFloat((d.price[i]||0).toFixed(2))]) },
+                { name: 'SMA(20)', data: d.timestamps.map((t,i) => [t, parseFloat((d.sma[i]||0).toFixed(2))]) },
+            ],
+            chart: { ...apexTheme().chart, type: 'line', height: 260 },
+            stroke: { curve: 'smooth', width: [1,2], colors: ['#94a3b8','#3b82f6'] },
+            xaxis: { ...apexTheme().xaxis, type: 'datetime' },
+            dataLabels: { enabled: false },
+            legend: { show: true, labels: { colors: ['#94a3b8'] } },
+        };
+        if (charts.sma) charts.sma.destroy();
+        charts.sma = new ApexCharts(document.getElementById('smaChart'), opts);
+        charts.sma.render();
+    } catch(e) { showEmpty('smaChart'); }
+}
+
+async function loadSignalDist() {
+    try {
+        const res = await fetch('/api/signals?limit=500');
+        const signals = await res.json();
+        if (!Array.isArray(signals) || signals.length === 0) { showEmpty('signalDistChart'); return; }
+
+        const buys  = signals.filter(s => s.signal_type === 'BUY').length;
+        const sells = signals.filter(s => s.signal_type === 'SELL').length;
+
+        const opts = {
+            ...apexTheme(),
+            series: [buys, sells],
+            labels: ['Buy Signals', 'Sell Signals'],
+            chart: { ...apexTheme().chart, type: 'donut', height: 260 },
+            colors: ['#10b981','#ef4444'],
+            legend: { show: true, labels: { colors: ['#94a3b8'] } },
+            plotOptions: { pie: { donut: { size: '65%', labels: { show: true, total: { show: true, color: '#94a3b8' } } } } },
+            dataLabels: { enabled: true, style: { colors: ['#fff'] } },
+        };
+        if (charts.dist) charts.dist.destroy();
+        charts.dist = new ApexCharts(document.getElementById('signalDistChart'), opts);
+        charts.dist.render();
+    } catch(e) { showEmpty('signalDistChart'); }
+}
+
+async function loadSignalTimeline() {
+    try {
+        const res = await fetch('/api/signals?limit=500');
+        const signals = await res.json();
+        if (!Array.isArray(signals) || signals.length === 0) { showEmpty('signalTimelineChart'); return; }
+
+        // Group by day
+        const days = {};
+        signals.forEach(s => {
+            const day = s.timestamp ? s.timestamp.split('T')[0] : null;
+            if (!day) return;
+            if (!days[day]) days[day] = { buy: 0, sell: 0 };
+            if (s.signal_type === 'BUY') days[day].buy++;
+            else days[day].sell++;
+        });
+
+        const sorted = Object.keys(days).sort().slice(-14);
+        const buyData  = sorted.map(d => days[d].buy);
+        const sellData = sorted.map(d => days[d].sell);
+
+        const opts = {
+            ...apexTheme(),
+            series: [
+                { name: 'Buy', data: buyData },
+                { name: 'Sell', data: sellData },
+            ],
+            chart: { ...apexTheme().chart, type: 'bar', height: 260 },
+            colors: ['#10b981','#ef4444'],
+            xaxis: { ...apexTheme().xaxis, categories: sorted },
+            plotOptions: { bar: { borderRadius: 4, columnWidth: '60%' } },
+            dataLabels: { enabled: false },
+            legend: { show: true, labels: { colors: ['#94a3b8'] } },
+        };
+        if (charts.timeline) charts.timeline.destroy();
+        charts.timeline = new ApexCharts(document.getElementById('signalTimelineChart'), opts);
+        charts.timeline.render();
+    } catch(e) { showEmpty('signalTimelineChart'); }
+}
+
+function showEmpty(id) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '<div class="empty-state"><i class="fas fa-chart-bar"></i><p>No data available yet</p></div>';
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    refreshAnalytics();
+    document.querySelectorAll('.tf-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            currentHours = parseInt(this.dataset.hours);
+            refreshAnalytics();
+        });
+    });
+});
+</script>
+{% endblock %}

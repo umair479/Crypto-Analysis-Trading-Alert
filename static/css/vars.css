@@ -1,0 +1,58 @@
+/* ── CSS Variables ─────────────────────────────────────────────────────── */
+:root, [data-theme="dark"] {
+    --bg-base:       #0b0f1e;
+    --bg-surface:    #111827;
+    --bg-card:       #161d2e;
+    --bg-card-hover: #1c2540;
+    --bg-input:      #1a2235;
+    --bg-sidebar:    #0d1120;
+    --bg-topbar:     rgba(13,17,32,0.92);
+
+    --border:        rgba(255,255,255,0.07);
+    --border-focus:  #3b82f6;
+    --border-glow:   rgba(59,130,246,0.4);
+
+    --text-primary:  #f1f5f9;
+    --text-secondary:#94a3b8;
+    --text-muted:    #475569;
+
+    --accent:        #3b82f6;
+    --accent-light:  #60a5fa;
+    --accent-glow:   rgba(59,130,246,0.25);
+    --green:         #10b981;
+    --green-bg:      rgba(16,185,129,0.12);
+    --red:           #ef4444;
+    --red-bg:        rgba(239,68,68,0.12);
+    --yellow:        #f59e0b;
+    --yellow-bg:     rgba(245,158,11,0.12);
+    --purple:        #8b5cf6;
+    --purple-bg:     rgba(139,92,246,0.12);
+
+    --sidebar-w:     240px;
+    --topbar-h:      60px;
+    --radius:        10px;
+    --radius-lg:     16px;
+    --shadow:        0 4px 24px rgba(0,0,0,0.4);
+    --shadow-lg:     0 8px 40px rgba(0,0,0,0.5);
+    --transition:    0.2s ease;
+}
+
+[data-theme="light"] {
+    --bg-base:       #f0f4f8;
+    --bg-surface:    #ffffff;
+    --bg-card:       #ffffff;
+    --bg-card-hover: #f8fafc;
+    --bg-input:      #f1f5f9;
+    --bg-sidebar:    #1e293b;
+    --bg-topbar:     rgba(255,255,255,0.95);
+
+    --border:        rgba(0,0,0,0.08);
+    --border-focus:  #3b82f6;
+
+    --text-primary:  #0f172a;
+    --text-secondary:#475569;
+    --text-muted:    #94a3b8;
+
+    --shadow:        0 2px 16px rgba(0,0,0,0.08);
+    --shadow-lg:     0 4px 32px rgba(0,0,0,0.12);
+}

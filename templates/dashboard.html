@@ -1,0 +1,571 @@
+﻿{% extends "base.html" %}
+{% block title %}Dashboard — CryptoBot Pro{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-row">
+        <div>
+            <h1>Trading Dashboard</h1>
+            <p>Real-time market data, signals &amp; bot status</p>
+        </div>
+        <div class="d-flex gap-8">
+            <button class="btn btn-secondary btn-sm" onclick="refreshAll()">
+                <i class="fas fa-sync-alt" id="refreshIcon"></i> Refresh
+            </button>
+            <div class="d-flex align-center gap-8" style="font-size:12px;color:var(--text-muted)">
+                <i class="fas fa-clock"></i>
+                <span id="lastRefresh">--</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="stat-grid" id="statGrid">
+    <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-dollar-sign"></i></div>
+        <div class="stat-body">
+            <div class="stat-label">BTC Price</div>
+            <div class="stat-value" id="statPrice">--</div>
+            <span class="stat-change neutral" id="statChange">--</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-tachometer-alt"></i></div>
+        <div class="stat-body">
+            <div class="stat-label">RSI (14)</div>
+            <div class="stat-value" id="statRSI">--</div>
+            <span class="stat-change neutral" id="statRSIStatus">Loading</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple"><i class="fas fa-satellite-dish"></i></div>
+        <div class="stat-body">
+            <div class="stat-label">Total Signals</div>
+            <div class="stat-value" id="statSignals">--</div>
+            <span class="stat-change neutral" id="statBuySell">-- / --</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon yellow"><i class="fas fa-robot"></i></div>
+        <div class="stat-body">
+            <div class="stat-label">Bot Status</div>
+            <div class="stat-value" id="statBotStatus">--</div>
+            <span class="stat-change neutral" id="statLastCheck">--</span>
+        </div>
+    </div>
+</div>
+
+<!-- Main Chart -->
+<div class="card mb-24">
+    <div class="card-header">
+        <div class="card-title">
+            <i class="fas fa-chart-candlestick"></i>
+            <span id="chartSymbolLabel">BTC/USDT</span>
+            <span id="chartLivePrice" style="font-size:16px;font-weight:800;color:var(--accent);font-family:'JetBrains Mono',monospace;margin-left:10px">--</span>
+            <span id="chartLiveChange" style="font-size:12px;font-weight:700;margin-left:6px">--</span>
+        </div>
+        <div class="card-actions" style="gap:6px;flex-wrap:wrap">
+            <!-- Short timeframes (live from Binance) -->
+            <div class="tf-selector" id="tfShort">
+                <button class="tf-btn active" data-interval="1m"  data-limit="120" data-src="binance">1m</button>
+                <button class="tf-btn"        data-interval="3m"  data-limit="120" data-src="binance">3m</button>
+                <button class="tf-btn"        data-interval="10m" data-limit="120" data-src="binance">10m</button>
+                <button class="tf-btn"        data-interval="30m" data-limit="120" data-src="binance">30m</button>
+            </div>
+            <div style="width:1px;height:24px;background:var(--border);margin:0 2px"></div>
+            <!-- Longer timeframes (from DB) -->
+            <div class="tf-selector" id="tfLong">
+                <button class="tf-btn" data-interval="1h"  data-limit="168" data-src="binance">1H</button>
+                <button class="tf-btn" data-interval="4h"  data-limit="120" data-src="binance">4H</button>
+                <button class="tf-btn" data-interval="1d"  data-limit="90"  data-src="binance">1D</button>
+                <button class="tf-btn" data-interval="1w"  data-limit="52"  data-src="binance">1W</button>
+            </div>
+        </div>
+    </div>
+    <!-- OHLCV info bar -->
+    <div id="ohlcvBar" style="display:flex;gap:20px;padding:8px 16px;background:var(--bg-surface);border-bottom:1px solid var(--border);font-size:12px;font-family:'JetBrains Mono',monospace;flex-wrap:wrap">
+        <span>O: <strong id="ohlcO" style="color:var(--text-primary)">--</strong></span>
+        <span>H: <strong id="ohlcH" style="color:var(--green)">--</strong></span>
+        <span>L: <strong id="ohlcL" style="color:var(--red)">--</strong></span>
+        <span>C: <strong id="ohlcC" style="color:var(--accent)">--</strong></span>
+        <span>V: <strong id="ohlcV" style="color:var(--text-secondary)">--</strong></span>
+        <span style="margin-left:auto;color:var(--text-muted)" id="chartDataSource">Live · Binance</span>
+    </div>
+    <div id="priceChartContainer" style="height:440px;position:relative">
+        <div class="loading-state"><div class="spinner"></div><span>Loading chart...</span></div>
+    </div>
+</div>
+
+<!-- Indicators Row -->
+<div class="grid-2 mb-24">
+    <!-- RSI Chart -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-wave-square"></i> RSI (14)</div>
+            <div class="card-actions">
+                <span class="badge badge-info" id="rsiCurrentBadge">--</span>
+            </div>
+        </div>
+        <div id="rsiChart" style="height:200px"></div>
+    </div>
+    <!-- MACD Chart -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-chart-bar"></i> MACD</div>
+            <div class="card-actions">
+                <span class="badge badge-info" id="macdCurrentBadge">--</span>
+            </div>
+        </div>
+        <div id="macdChart" style="height:200px"></div>
+    </div>
+</div>
+
+<!-- Market Summary + Recent Signals -->
+<div class="grid-2 mb-24">
+    <!-- Market Summary -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-globe"></i> Market Summary</div>
+            <button class="btn btn-secondary btn-sm" onclick="loadMarketSummary()"><i class="fas fa-sync-alt"></i></button>
+        </div>
+        <div id="marketSummaryContent">
+            <div class="loading-state"><div class="spinner"></div></div>
+        </div>
+    </div>
+    <!-- Recent Signals -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-satellite-dish"></i> Recent Signals</div>
+            <a href="{{ url_for('signals_page') }}" class="btn btn-secondary btn-sm">View All</a>
+        </div>
+        <div id="recentSignalsContent">
+            <div class="loading-state"><div class="spinner"></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- Live Crypto Prices (Binance public) -->
+<div class="card mb-24">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-coins"></i> Live Market Prices</div>
+        <span style="font-size:11px;color:var(--text-muted)">via Binance API · updates every 15s</span>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Symbol</th>
+                    <th>Price</th>
+                    <th>24h Change</th>
+                    <th>24h High</th>
+                    <th>24h Low</th>
+                    <th>Volume</th>
+                </tr>
+            </thead>
+            <tbody id="liveMarketTable">
+                <tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)"><div class="spinner"></div></td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+.mb-24{margin-bottom:24px}
+.market-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.market-row:last-child{border-bottom:none}
+.market-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px}
+.market-val{font-size:15px;font-weight:700;color:var(--text-primary);font-family:'JetBrains Mono',monospace}
+.market-val.up{color:var(--green)}
+.market-val.down{color:var(--red)}
+.signal-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.signal-row:last-child{border-bottom:none}
+.signal-info{display:flex;flex-direction:column;gap:2px}
+.signal-sym{font-size:13px;font-weight:700;color:var(--text-primary)}
+.signal-desc{font-size:11px;color:var(--text-muted)}
+.signal-meta{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.signal-price{font-size:13px;font-weight:600;font-family:'JetBrains Mono',monospace;color:var(--text-primary)}
+.signal-time{font-size:11px;color:var(--text-muted)}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let currentInterval = '1m';
+let currentLimit    = 120;
+let priceChart      = null;
+let candleSeries    = null;
+let volSeries       = null;
+let rsiChart        = null;
+let macdChart       = null;
+let autoRefreshTimer = null;
+
+// Map interval → auto-refresh ms (short TFs refresh faster)
+const REFRESH_MS = { '1m':15000,'3m':30000,'10m':60000,'30m':60000,'1h':60000,'4h':120000,'1d':300000,'1w':600000 };
+
+// ── Init ───────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function() {
+    // Wire ALL timeframe buttons (both groups)
+    document.querySelectorAll('.tf-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            currentInterval = this.dataset.interval;
+            currentLimit    = parseInt(this.dataset.limit);
+            loadPriceChart();
+            scheduleAutoRefresh();
+        });
+    });
+
+    loadBotStatus();
+    loadPriceChart();
+    loadIndicatorCharts();
+    loadMarketSummary();
+    loadRecentSignals();
+    loadLiveMarket();
+    scheduleAutoRefresh();
+
+    setInterval(loadBotStatus,    30000);
+    setInterval(loadLiveMarket,   15000);
+    setInterval(loadRecentSignals,30000);
+});
+
+function scheduleAutoRefresh() {
+    if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+    const ms = REFRESH_MS[currentInterval] || 60000;
+    autoRefreshTimer = setInterval(() => {
+        loadPriceChart();
+        updateLivePrice();
+    }, ms);
+}
+
+function refreshAll() {
+    const icon = document.getElementById('refreshIcon');
+    if (icon) icon.style.animation = 'spin 0.8s linear infinite';
+    Promise.all([loadBotStatus(), loadPriceChart(), loadIndicatorCharts(), loadMarketSummary(), loadRecentSignals()])
+    .finally(() => {
+        if (icon) icon.style.animation = '';
+        const el = document.getElementById('lastRefresh');
+        if (el) el.textContent = 'Updated ' + new Date().toLocaleTimeString();
+    });
+}
+
+// ── Fetch candles from Binance public API ──────────────────────────────────
+async function fetchBinanceKlines(symbol, interval, limit) {
+    const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Binance API error');
+    const raw = await res.json();
+    return raw.map(k => ({
+        time:   Math.floor(k[0] / 1000),
+        open:   parseFloat(k[1]),
+        high:   parseFloat(k[2]),
+        low:    parseFloat(k[3]),
+        close:  parseFloat(k[4]),
+        volume: parseFloat(k[5])
+    }));
+}
+
+// ── Price Chart ────────────────────────────────────────────────────────────
+async function loadPriceChart() {
+    const container = document.getElementById('priceChartContainer');
+    try {
+        const data = await fetchBinanceKlines('BTCUSDT', currentInterval, currentLimit);
+        if (!data.length) {
+            container.innerHTML = '<div class="empty-state"><i class="fas fa-chart-line"></i><p>No data</p></div>';
+            return;
+        }
+
+        const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+
+        if (!priceChart) {
+            container.innerHTML = '';
+            priceChart = LightweightCharts.createChart(container, {
+                width:  container.clientWidth,
+                height: 440,
+                layout: {
+                    background: { color: isDark ? '#0b0f1e' : '#ffffff' },
+                    textColor:  isDark ? '#94a3b8' : '#475569',
+                },
+                grid: {
+                    vertLines: { color: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)' },
+                    horzLines: { color: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)' },
+                },
+                crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+                rightPriceScale: { borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' },
+                timeScale: {
+                    borderColor:    isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)',
+                    timeVisible:    true,
+                    secondsVisible: currentInterval === '1m',
+                },
+            });
+
+            candleSeries = priceChart.addCandlestickSeries({
+                upColor:        '#10b981', downColor:        '#ef4444',
+                borderUpColor:  '#10b981', borderDownColor:  '#ef4444',
+                wickUpColor:    '#10b981', wickDownColor:    '#ef4444',
+            });
+
+            volSeries = priceChart.addHistogramSeries({
+                priceFormat:  { type: 'volume' },
+                priceScaleId: 'vol',
+                scaleMargins: { top: 0.82, bottom: 0 },
+            });
+
+            // Crosshair → update OHLCV bar
+            priceChart.subscribeCrosshairMove(param => {
+                if (!param.time || !param.seriesData) return;
+                const c = param.seriesData.get(candleSeries);
+                if (!c) return;
+                const fmt = v => '$' + parseFloat(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+                document.getElementById('ohlcO').textContent = fmt(c.open);
+                document.getElementById('ohlcH').textContent = fmt(c.high);
+                document.getElementById('ohlcL').textContent = fmt(c.low);
+                document.getElementById('ohlcC').textContent = fmt(c.close);
+                document.getElementById('ohlcV').textContent = parseFloat(c.value||0).toFixed(3);
+            });
+
+            // Resize
+            new ResizeObserver(() => {
+                if (priceChart) priceChart.applyOptions({ width: container.clientWidth });
+            }).observe(container);
+        }
+
+        // Update timeScale seconds visibility
+        priceChart.applyOptions({
+            timeScale: { secondsVisible: currentInterval === '1m' }
+        });
+
+        candleSeries.setData(data.map(d => ({ time:d.time, open:d.open, high:d.high, low:d.low, close:d.close })));
+        volSeries.setData(data.map(d => ({
+            time:  d.time,
+            value: d.volume,
+            color: d.close >= d.open ? 'rgba(16,185,129,0.35)' : 'rgba(239,68,68,0.35)'
+        })));
+        priceChart.timeScale().fitContent();
+
+        // Update OHLCV bar with last candle
+        const last = data[data.length - 1];
+        const fmt  = v => '$' + parseFloat(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+        document.getElementById('ohlcO').textContent = fmt(last.open);
+        document.getElementById('ohlcH').textContent = fmt(last.high);
+        document.getElementById('ohlcL').textContent = fmt(last.low);
+        document.getElementById('ohlcC').textContent = fmt(last.close);
+        document.getElementById('ohlcV').textContent = last.volume.toFixed(3);
+
+        // Update stat price
+        document.getElementById('statPrice').textContent = fmt(last.close);
+        document.getElementById('chartLivePrice').textContent = fmt(last.close);
+
+        // Change vs first candle
+        const first = data[0];
+        const pct   = ((last.close - first.open) / first.open * 100);
+        const chgEl = document.getElementById('chartLiveChange');
+        chgEl.textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
+        chgEl.style.color = pct >= 0 ? 'var(--green)' : 'var(--red)';
+
+        document.getElementById('chartDataSource').textContent = 'Live · Binance · ' + currentInterval;
+
+    } catch(e) {
+        if (!priceChart) {
+            container.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Could not load chart. Check internet connection.</p></div>';
+        }
+    }
+}
+
+// ── Update just the live price (lightweight) ───────────────────────────────
+async function updateLivePrice() {
+    try {
+        const res = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT');
+        const d   = await res.json();
+        const p   = parseFloat(d.price);
+        const fmt = '$' + p.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+        document.getElementById('statPrice').textContent      = fmt;
+        document.getElementById('chartLivePrice').textContent = fmt;
+    } catch(e) {}
+}
+
+// ── Bot Status ─────────────────────────────────────────────────────────────
+async function loadBotStatus() {
+    try {
+        const res = await fetch('/api/status');
+        if (!res.ok) return;
+        const d = await res.json();
+        if (d.error) return;
+
+        const rsi = d.last_rsi;
+        document.getElementById('statRSI').textContent = rsi ? parseFloat(rsi).toFixed(1) : '--';
+        const rsiEl = document.getElementById('statRSIStatus');
+        if (rsi) {
+            if (rsi > 70)      { rsiEl.textContent = 'Overbought'; rsiEl.className = 'stat-change down'; }
+            else if (rsi < 30) { rsiEl.textContent = 'Oversold';   rsiEl.className = 'stat-change up';   }
+            else               { rsiEl.textContent = 'Neutral';    rsiEl.className = 'stat-change neutral'; }
+        }
+        document.getElementById('statSignals').textContent = d.total_signals || 0;
+        const bsEl = document.getElementById('statBuySell');
+        if (bsEl) bsEl.textContent = (d.buy_signals||0) + ' Buy / ' + (d.sell_signals||0) + ' Sell';
+
+        const botEl   = document.getElementById('statBotStatus');
+        const botChEl = document.getElementById('statLastCheck');
+        botEl.textContent  = d.bot_running ? 'Active' : 'Offline';
+        botEl.style.color  = d.bot_running ? 'var(--green)' : 'var(--red)';
+        if (d.last_check && botChEl) botChEl.textContent = timeAgo(d.last_check);
+    } catch(e) {}
+}
+
+// ── Indicator Charts ───────────────────────────────────────────────────────
+async function loadIndicatorCharts() {
+    try {
+        const hours = currentInterval === '1m' ? 2 : currentInterval === '3m' ? 6 :
+                      currentInterval === '10m' ? 12 : currentInterval === '30m' ? 24 :
+                      currentInterval === '1h' ? 48 : currentInterval === '4h' ? 168 : 24;
+        const [rsiRes, macdRes] = await Promise.all([
+            fetch('/api/technical/rsi?hours='  + hours),
+            fetch('/api/technical/macd?hours=' + hours)
+        ]);
+        const rsiData  = await rsiRes.json();
+        const macdData = await macdRes.json();
+        if (!rsiData.error  && rsiData.rsi  && rsiData.rsi.length  > 0) renderRSIChart(rsiData);
+        if (!macdData.error && macdData.macd && macdData.macd.length > 0) renderMACDChart(macdData);
+    } catch(e) {}
+}
+
+function apexTheme() {
+    const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+    return {
+        theme: { mode: isDark ? 'dark' : 'light' },
+        chart: { background:'transparent', foreColor: isDark?'#94a3b8':'#475569', toolbar:{show:false}, animations:{enabled:false} },
+        grid:  { borderColor: isDark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)', strokeDashArray:3 },
+        tooltip: { theme: isDark?'dark':'light' },
+        xaxis: { labels:{ style:{ colors: isDark?'#475569':'#94a3b8' }, datetimeUTC:false } },
+        yaxis: { labels:{ style:{ colors: isDark?'#475569':'#94a3b8' } } },
+    };
+}
+
+function renderRSIChart(data) {
+    const series  = data.timestamps.map((t,i) => [t, parseFloat((data.rsi[i]||0).toFixed(2))]);
+    const current = data.rsi[data.rsi.length-1];
+    const badge   = document.getElementById('rsiCurrentBadge');
+    if (badge && current) {
+        badge.textContent = parseFloat(current).toFixed(1);
+        badge.className   = 'badge ' + (current>70?'badge-danger':current<30?'badge-buy':'badge-info');
+    }
+    const opts = {
+        ...apexTheme(),
+        series: [{ name:'RSI', data:series }],
+        chart:  { ...apexTheme().chart, type:'area', height:200 },
+        stroke: { curve:'smooth', width:2, colors:['#3b82f6'] },
+        fill:   { type:'gradient', gradient:{ shade:'dark', type:'vertical', opacityFrom:0.3, opacityTo:0.02 } },
+        annotations: { yaxis:[
+            { y:70, borderColor:'#ef4444', label:{ text:'OB', style:{color:'#ef4444',background:'transparent',fontSize:'10px'} } },
+            { y:30, borderColor:'#10b981', label:{ text:'OS', style:{color:'#10b981',background:'transparent',fontSize:'10px'} } },
+        ]},
+        xaxis: { ...apexTheme().xaxis, type:'datetime' },
+        yaxis: { ...apexTheme().yaxis, min:0, max:100 },
+        dataLabels:{ enabled:false }, legend:{ show:false },
+    };
+    if (rsiChart) rsiChart.destroy();
+    rsiChart = new ApexCharts(document.getElementById('rsiChart'), opts);
+    rsiChart.render();
+}
+
+function renderMACDChart(data) {
+    const macdSeries   = data.timestamps.map((t,i) => [t, parseFloat((data.macd[i]||0).toFixed(4))]);
+    const signalSeries = data.timestamps.map((t,i) => [t, parseFloat((data.signal[i]||0).toFixed(4))]);
+    const current = data.macd[data.macd.length-1];
+    const badge   = document.getElementById('macdCurrentBadge');
+    if (badge && current !== undefined) {
+        badge.textContent = parseFloat(current).toFixed(4);
+        badge.className   = 'badge ' + (current>0?'badge-buy':'badge-sell');
+    }
+    const opts = {
+        ...apexTheme(),
+        series: [{ name:'MACD', data:macdSeries },{ name:'Signal', data:signalSeries }],
+        chart:  { ...apexTheme().chart, type:'line', height:200 },
+        stroke: { curve:'smooth', width:[2,2], colors:['#3b82f6','#f59e0b'] },
+        xaxis:  { ...apexTheme().xaxis, type:'datetime' },
+        dataLabels:{ enabled:false },
+        legend:{ show:true, labels:{ colors:['#94a3b8'] } },
+    };
+    if (macdChart) macdChart.destroy();
+    macdChart = new ApexCharts(document.getElementById('macdChart'), opts);
+    macdChart.render();
+}
+
+// ── Market Summary ─────────────────────────────────────────────────────────
+async function loadMarketSummary() {
+    const el = document.getElementById('marketSummaryContent');
+    try {
+        const res = await fetch('/api/market-summary');
+        if (!res.ok) throw new Error();
+        const d = await res.json();
+        if (d.error) throw new Error();
+        const chg = d.change_24h || 0;
+        const fmt = v => '$' + parseFloat(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+        el.innerHTML = `
+            <div class="market-row"><div><div class="market-label">Last Price</div><div class="market-val">${fmt(d.last_price)}</div></div>
+            <div><div class="market-label">24h Change</div><div class="market-val ${chg>=0?'up':'down'}">${chg>=0?'+':''}${parseFloat(chg).toFixed(2)}%</div></div></div>
+            <div class="market-row"><div><div class="market-label">24h High</div><div class="market-val">${fmt(d.high_24h)}</div></div>
+            <div><div class="market-label">24h Low</div><div class="market-val">${fmt(d.low_24h)}</div></div></div>
+            <div class="market-row"><div><div class="market-label">Support</div><div class="market-val text-green">${fmt(d.support)}</div></div>
+            <div><div class="market-label">Resistance</div><div class="market-val text-red">${fmt(d.resistance)}</div></div></div>
+            <div class="market-row"><div><div class="market-label">Volume (24h)</div><div class="market-val">${parseFloat(d.volume_24h||0).toFixed(2)} BTC</div></div><div></div></div>`;
+    } catch(e) {
+        el.innerHTML = '<div class="empty-state"><i class="fas fa-database"></i><p>No market data yet</p></div>';
+    }
+}
+
+// ── Recent Signals ─────────────────────────────────────────────────────────
+async function loadRecentSignals() {
+    const el = document.getElementById('recentSignalsContent');
+    try {
+        const res = await fetch('/api/signals?limit=6');
+        const signals = await res.json();
+        if (!Array.isArray(signals) || signals.length === 0) {
+            el.innerHTML = '<div class="empty-state"><i class="fas fa-satellite-dish"></i><p>No signals yet</p></div>'; return;
+        }
+        el.innerHTML = signals.map(s => {
+            const isBuy = s.signal_type === 'BUY';
+            return `<div class="signal-row">
+                <div class="signal-info">
+                    <div class="signal-sym"><span class="badge ${isBuy?'badge-buy':'badge-sell'}">${isBuy?'▲':'▼'} ${s.signal_type}</span>&nbsp;BTCUSDT</div>
+                    <div class="signal-desc">RSI: ${s.rsi?parseFloat(s.rsi).toFixed(1):'--'} · SMA: ${s.sma?'$'+parseFloat(s.sma).toLocaleString('en-US',{maximumFractionDigits:0}):'--'}</div>
+                </div>
+                <div class="signal-meta">
+                    <div class="signal-price">$${s.price?parseFloat(s.price).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'--'}</div>
+                    <div class="signal-time">${timeAgo(s.timestamp)}</div>
+                </div>
+            </div>`;
+        }).join('');
+    } catch(e) {
+        el.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load</p></div>';
+    }
+}
+
+// ── Live Market Table ──────────────────────────────────────────────────────
+const MARKET_SYMBOLS = ['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','ADAUSDT','DOGEUSDT','AVAXUSDT','DOTUSDT'];
+async function loadLiveMarket() {
+    const tbody = document.getElementById('liveMarketTable');
+    try {
+        const res  = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(MARKET_SYMBOLS)));
+        if (!res.ok) return;
+        const data = await res.json();
+        tbody.innerHTML = data.map(t => {
+            const pct   = parseFloat(t.priceChangePercent);
+            const price = parseFloat(t.lastPrice);
+            const vol   = parseFloat(t.quoteVolume);
+            return `<tr>
+                <td><strong>${t.symbol.replace('USDT','')}</strong><span style="color:var(--text-muted);font-size:11px">/USDT</span></td>
+                <td class="mono">$${price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:price<1?6:2})}</td>
+                <td class="${pct>=0?'text-green':'text-red'} mono fw-700">${pct>=0?'+':''}${pct.toFixed(2)}%</td>
+                <td class="mono">$${parseFloat(t.highPrice).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+                <td class="mono">$${parseFloat(t.lowPrice).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+                <td class="mono">${(vol/1e6).toFixed(1)}M</td>
+            </tr>`;
+        }).join('');
+    } catch(e) {}
+}
+</script>
+{% endblock %}

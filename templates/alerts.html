@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Alerts — CryptoBot Pro{% endblock %}
+{% block page_title %}Alerts{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-row">
+        <div>
+            <h1>Price Alerts</h1>
+            <p>Set custom alerts for price levels and technical indicators</p>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openCreateAlert()">
+            <i class="fas fa-plus"></i> New Alert
+        </button>
+    </div>
+</div>
+
+<!-- Active Alerts -->
+<div class="card mb-24">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-bell"></i> Active Alerts</div>
+        <span class="badge badge-info" id="alertCount">0</span>
+    </div>
+    <div id="alertsList">
+        <div class="empty-state"><i class="fas fa-bell-slash"></i><p>No alerts configured yet</p></div>
+    </div>
+</div>
+
+<!-- Alert History -->
+<div class="card mb-24">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-history"></i> Alert History</div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Symbol</th><th>Type</th><th>Condition</th><th>Triggered At</th><th>Status</th></tr>
+            </thead>
+            <tbody id="alertHistory">
+                <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">No alert history</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Create Alert Modal -->
+<div class="modal-overlay" id="createAlertModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <span class="modal-title">Create Alert</span>
+            <button class="modal-close" onclick="closeModal('createAlertModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label">Symbol</label>
+                <select class="form-control" id="alertSymbol">
+                    <option value="BTCUSDT">BTC/USDT</option>
+                    <option value="ETHUSDT">ETH/USDT</option>
+                    <option value="BNBUSDT">BNB/USDT</option>
+                    <option value="SOLUSDT">SOL/USDT</option>
+                    <option value="ADAUSDT">ADA/USDT</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Alert Type</label>
+                <select class="form-control" id="alertType">
+                    <option value="price_above">Price Above</option>
+                    <option value="price_below">Price Below</option>
+                    <option value="rsi_above">RSI Above</option>
+                    <option value="rsi_below">RSI Below</option>
+                    <option value="pct_change">% Change (24h)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Value</label>
+                <input type="number" class="form-control" id="alertValue" step="0.01" placeholder="e.g. 50000">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Note (optional)</label>
+                <input type="text" class="form-control" id="alertNote" placeholder="e.g. Take profit level">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('createAlertModal')">Cancel</button>
+            <button class="btn btn-primary" onclick="createAlert()">Create Alert</button>
+        </div>
+    </div>
+</div>
+
+<style>
+.mb-24{margin-bottom:24px}
+.alert-item{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 16px;border-bottom:1px solid var(--border);gap:12px;
+}
+.alert-item:last-child{border-bottom:none}
+.alert-item:hover{background:rgba(255,255,255,0.02)}
+.alert-info{display:flex;flex-direction:column;gap:3px}
+.alert-sym{font-size:14px;font-weight:700;color:var(--text-primary)}
+.alert-cond{font-size:12px;color:var(--text-muted)}
+.alert-actions{display:flex;gap:6px;align-items:center}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let alerts = JSON.parse(localStorage.getItem('user_alerts') || '[]');
+
+function renderAlerts() {
+    const el = document.getElementById('alertsList');
+    const badge = document.getElementById('alertCount');
+    const active = alerts.filter(a => a.active);
+    badge.textContent = active.length;
+
+    if (active.length === 0) {
+        el.innerHTML = '<div class="empty-state"><i class="fas fa-bell-slash"></i><p>No active alerts</p></div>';
+        return;
+    }
+    el.innerHTML = active.map((a, idx) => `
+        <div class="alert-item">
+            <div class="alert-info">
+                <div class="alert-sym">${a.symbol.replace('USDT','/USDT')}</div>
+                <div class="alert-cond">${formatAlertType(a.type)} <strong>${a.value}</strong>${a.note ? ' · ' + a.note : ''}</div>
+            </div>
+            <div class="alert-actions">
+                <span class="badge badge-success">Active</span>
+                <button class="btn btn-danger btn-sm btn-icon" onclick="deleteAlert(${idx})" title="Delete"><i class="fas fa-trash"></i></button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function formatAlertType(type) {
+    const map = { price_above: 'Price above', price_below: 'Price below', rsi_above: 'RSI above', rsi_below: 'RSI below', pct_change: '24h change >' };
+    return map[type] || type;
+}
+
+function openCreateAlert() { document.getElementById('createAlertModal').classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+function createAlert() {
+    const sym   = document.getElementById('alertSymbol').value;
+    const type  = document.getElementById('alertType').value;
+    const val   = parseFloat(document.getElementById('alertValue').value);
+    const note  = document.getElementById('alertNote').value.trim();
+    if (isNaN(val)) { showNotification('Please enter a valid value', 'error'); return; }
+    alerts.push({ symbol: sym, type, value: val, note, active: true, createdAt: new Date().toISOString() });
+    localStorage.setItem('user_alerts', JSON.stringify(alerts));
+    closeModal('createAlertModal');
+    document.getElementById('alertValue').value = '';
+    document.getElementById('alertNote').value  = '';
+    renderAlerts();
+    showNotification('Alert created', 'success');
+}
+
+function deleteAlert(idx) {
+    if (!confirm('Delete this alert?')) return;
+    alerts.splice(idx, 1);
+    localStorage.setItem('user_alerts', JSON.stringify(alerts));
+    renderAlerts();
+    showNotification('Alert deleted', 'warning');
+}
+
+document.getElementById('createAlertModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal('createAlertModal');
+});
+
+document.addEventListener('DOMContentLoaded', renderAlerts);
+</script>
+{% endblock %}

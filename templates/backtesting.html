@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Backtesting — CryptoBot Pro{% endblock %}
+{% block page_title %}Backtesting{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>Strategy Backtesting</h1>
+    <p>Test trading strategies against historical data</p>
+</div>
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-flask"></i> Run Backtest</div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Strategy</label>
+            <select class="form-control" id="btStrategy">
+                <option value="rsi">RSI Strategy</option>
+                <option value="sma_crossover">SMA Crossover</option>
+                <option value="macd">MACD Strategy</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Symbol</label>
+            <select class="form-control" id="btSymbol">
+                <option value="BTCUSDT">BTC/USDT</option>
+                <option value="ETHUSDT">ETH/USDT</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Start Date</label>
+            <input type="date" class="form-control" id="btStart">
+        </div>
+        <div class="form-group">
+            <label class="form-label">End Date</label>
+            <input type="date" class="form-control" id="btEnd">
+        </div>
+        <button class="btn btn-primary w-100" onclick="runBacktest()"><i class="fas fa-play"></i> Run Backtest</button>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-chart-bar"></i> Results</div>
+        </div>
+        <div id="btResults">
+            <div class="empty-state"><i class="fas fa-flask"></i><p>Run a backtest to see results</p></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function runBacktest() {
+    const strategy = document.getElementById('btStrategy').value;
+    const symbol   = document.getElementById('btSymbol').value;
+    const start    = document.getElementById('btStart').value;
+    const end      = document.getElementById('btEnd').value;
+    const el = document.getElementById('btResults');
+    el.innerHTML = '<div class="loading-state"><div class="spinner"></div><span>Running backtest...</span></div>';
+    try {
+        const res = await fetch('/api/backtest', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ strategy, symbol, start_date: start, end_date: end })
+        });
+        const d = await res.json();
+        if (d.error) { el.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>' + d.error + '</p></div>'; return; }
+        el.innerHTML = `
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                ${metric('Total Return', (d.total_return||0).toFixed(2)+'%', d.total_return>=0?'green':'red')}
+                ${metric('Final Balance', '$'+(d.final_balance||0).toLocaleString('en-US',{maximumFractionDigits:2}), 'blue')}
+                ${metric('Win Rate', (d.metrics?.win_rate||0).toFixed(1)+'%', 'green')}
+                ${metric('Total Trades', d.metrics?.total_trades||0, 'purple')}
+                ${metric('Max Drawdown', (d.metrics?.max_drawdown||0).toFixed(2)+'%', 'red')}
+                ${metric('Sharpe Ratio', (d.metrics?.sharpe_ratio||0).toFixed(2), 'yellow')}
+            </div>`;
+    } catch(e) {
+        el.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Backtest failed. Make sure historical data is available.</p></div>';
+    }
+}
+function metric(label, value, color) {
+    return `<div style="background:var(--bg-surface);border-radius:var(--radius);padding:14px;border:1px solid var(--border)">
+        <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">${label}</div>
+        <div style="font-size:20px;font-weight:800;color:var(--${color});font-family:'JetBrains Mono',monospace">${value}</div>
+    </div>`;
+}
+</script>
+{% endblock %}
