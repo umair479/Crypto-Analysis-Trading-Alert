@@ -4,280 +4,596 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CryptoBot Pro — AI-Powered Crypto Trading</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='icon.png') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <style>
-    body{background:#0b0f1e;overflow-x:hidden}
-    /* Nav */
-    .lp-nav{
-        position:fixed;top:0;left:0;right:0;z-index:100;
-        display:flex;align-items:center;justify-content:space-between;
-        padding:0 40px;height:64px;
-        background:rgba(11,15,30,0.85);backdrop-filter:blur(12px);
-        border-bottom:1px solid rgba(255,255,255,0.06);
-    }
-    .lp-logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;color:#f1f5f9}
-    .lp-logo .logo-icon-wrap{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff}
-    .lp-logo .logo-tag{font-size:11px;font-weight:700;color:#3b82f6;text-transform:uppercase;letter-spacing:1px}
-    .lp-nav-links{display:flex;gap:28px}
-    .lp-nav-links a{font-size:14px;font-weight:500;color:#94a3b8;transition:color 0.2s}
-    .lp-nav-links a:hover{color:#f1f5f9}
-    .lp-nav-actions{display:flex;gap:10px;align-items:center}
-    .btn-outline{padding:7px 18px;border:1px solid rgba(255,255,255,0.15);border-radius:8px;font-size:13px;font-weight:600;color:#f1f5f9;background:transparent;transition:all 0.2s;cursor:pointer}
-    .btn-outline:hover{background:rgba(255,255,255,0.06)}
-    .btn-cta{padding:8px 20px;background:#3b82f6;border:none;border-radius:8px;font-size:13px;font-weight:700;color:#fff;cursor:pointer;transition:all 0.2s}
-    .btn-cta:hover{background:#60a5fa;transform:translateY(-1px)}
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    /* Hero */
-    .hero{
-        min-height:100vh;display:flex;align-items:center;justify-content:center;
-        text-align:center;padding:100px 20px 60px;position:relative;overflow:hidden;
+    /* ── Theme Variables ── */
+    :root,
+    [data-theme="dark"] {
+        --bg:           #0b0f1e;
+        --bg-nav:       rgba(11,15,30,0.88);
+        --bg-card:      rgba(255,255,255,0.03);
+        --bg-card-h:    rgba(255,255,255,0.06);
+        --border:       rgba(255,255,255,0.08);
+        --border-h:     rgba(59,130,246,0.35);
+        --text-primary: #f1f5f9;
+        --text-sub:     #94a3b8;
+        --text-muted:   #475569;
+        --accent:       #3b82f6;
+        --accent-h:     #60a5fa;
+        --purple:       #8b5cf6;
+        --green:        #10b981;
+        --pill-bg:      rgba(255,255,255,0.04);
+        --pill-border:  rgba(255,255,255,0.08);
+        --pill-color:   #94a3b8;
+        --stat-border:  rgba(255,255,255,0.08);
+        --stat-bg:      rgba(255,255,255,0.03);
+        --footer-border:rgba(255,255,255,0.06);
+        --toggle-bg:    rgba(255,255,255,0.08);
+        --toggle-icon:  #f1f5f9;
     }
-    .hero-bg{
-        position:absolute;inset:0;
-        background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(59,130,246,0.15) 0%,transparent 70%),
-                   radial-gradient(ellipse 60% 40% at 80% 80%,rgba(139,92,246,0.1) 0%,transparent 60%);
-    }
-    .hero-content{position:relative;z-index:1;max-width:800px}
-    .hero-badge{
-        display:inline-flex;align-items:center;gap:6px;
-        background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.3);
-        color:#60a5fa;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600;
-        margin-bottom:24px;
-    }
-    .hero-title{
-        font-size:clamp(36px,6vw,72px);font-weight:900;line-height:1.05;
-        color:#f1f5f9;margin-bottom:20px;letter-spacing:-1px;
-    }
-    .hero-title span{
-        background:linear-gradient(135deg,#3b82f6,#8b5cf6,#10b981);
-        -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
-    }
-    .hero-sub{font-size:18px;color:#94a3b8;max-width:560px;margin:0 auto 36px;line-height:1.6}
-    .hero-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:60px}
-    .btn-hero-primary{
-        padding:14px 32px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);
-        border:none;border-radius:10px;font-size:15px;font-weight:700;color:#fff;
-        cursor:pointer;transition:all 0.2s;display:inline-flex;align-items:center;gap:8px;
-    }
-    .btn-hero-primary:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(59,130,246,0.4)}
-    .btn-hero-secondary{
-        padding:14px 32px;background:rgba(255,255,255,0.06);
-        border:1px solid rgba(255,255,255,0.12);border-radius:10px;
-        font-size:15px;font-weight:600;color:#f1f5f9;
-        cursor:pointer;transition:all 0.2s;display:inline-flex;align-items:center;gap:8px;
-    }
-    .btn-hero-secondary:hover{background:rgba(255,255,255,0.1);transform:translateY(-2px)}
 
-    /* Stats bar */
-    .stats-bar{
-        display:flex;gap:0;border:1px solid rgba(255,255,255,0.08);border-radius:12px;
-        overflow:hidden;max-width:700px;margin:0 auto;
+    [data-theme="light"] {
+        --bg:           #f4f6fb;
+        --bg-nav:       rgba(255,255,255,0.92);
+        --bg-card:      rgba(0,0,0,0.03);
+        --bg-card-h:    rgba(59,130,246,0.06);
+        --border:       rgba(0,0,0,0.08);
+        --border-h:     rgba(59,130,246,0.4);
+        --text-primary: #0f172a;
+        --text-sub:     #475569;
+        --text-muted:   #94a3b8;
+        --accent:       #3b82f6;
+        --accent-h:     #2563eb;
+        --purple:       #7c3aed;
+        --green:        #059669;
+        --pill-bg:      #fff;
+        --pill-border:  rgba(0,0,0,0.1);
+        --pill-color:   #475569;
+        --stat-border:  rgba(0,0,0,0.08);
+        --stat-bg:      rgba(255,255,255,0.7);
+        --footer-border:rgba(0,0,0,0.08);
+        --toggle-bg:    rgba(0,0,0,0.07);
+        --toggle-icon:  #0f172a;
     }
-    .stat-bar-item{
-        flex:1;padding:18px 20px;text-align:center;border-right:1px solid rgba(255,255,255,0.08);
-        background:rgba(255,255,255,0.03);
+
+    html { scroll-behavior: smooth; }
+    body {
+        font-family: 'Inter', sans-serif;
+        background: var(--bg);
+        color: var(--text-primary);
+        overflow-x: hidden;
+        transition: background 0.3s, color 0.3s;
     }
-    .stat-bar-item:last-child{border-right:none}
-    .stat-bar-num{font-size:24px;font-weight:800;color:#f1f5f9;font-family:'JetBrains Mono',monospace}
-    .stat-bar-label{font-size:12px;color:#64748b;margin-top:2px}
+
+    /* ══════════════════════════════
+       NAVBAR
+    ══════════════════════════════ */
+    .lp-nav {
+        position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0 48px; height: 66px;
+        background: var(--bg-nav);
+        backdrop-filter: blur(16px);
+        border-bottom: 1px solid var(--border);
+        transition: background 0.3s, border-color 0.3s;
+    }
+
+    /* Logo */
+    .lp-logo {
+        display: flex; align-items: center; gap: 10px;
+        text-decoration: none;
+    }
+    .lp-logo .logo-icon-wrap {
+        width: 36px; height: 36px; border-radius: 8px;
+        overflow: hidden; flex-shrink: 0;
+    }
+    .lp-logo .logo-icon-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .lp-logo-text {
+        font-size: 17px; font-weight: 800; color: var(--text-primary);
+        transition: color 0.3s;
+    }
+    .lp-logo-tag {
+        font-size: 10px; font-weight: 700; color: var(--accent);
+        text-transform: uppercase; letter-spacing: 1.2px;
+        background: rgba(59,130,246,0.12);
+        border: 1px solid rgba(59,130,246,0.25);
+        padding: 2px 6px; border-radius: 4px; margin-left: 4px;
+    }
+
+    /* Nav links */
+    .lp-nav-links { display: flex; gap: 32px; }
+    .lp-nav-links a {
+        font-size: 14px; font-weight: 500;
+        color: var(--text-sub); text-decoration: none;
+        transition: color 0.2s;
+    }
+    .lp-nav-links a:hover { color: var(--text-primary); }
+
+    /* Nav right side */
+    .lp-nav-right { display: flex; align-items: center; gap: 10px; }
+
+    /* Theme toggle */
+    .theme-toggle {
+        width: 36px; height: 36px;
+        background: var(--toggle-bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer; color: var(--toggle-icon);
+        font-size: 14px; transition: all 0.2s;
+        flex-shrink: 0;
+    }
+    .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-nav-outline {
+        padding: 7px 18px;
+        border: 1px solid var(--border);
+        border-radius: 8px; font-size: 13px; font-weight: 600;
+        color: var(--text-primary); background: transparent;
+        text-decoration: none; transition: all 0.2s; cursor: pointer;
+    }
+    .btn-nav-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-nav-cta {
+        padding: 8px 20px;
+        background: var(--accent); border: none; border-radius: 8px;
+        font-size: 13px; font-weight: 700; color: #fff;
+        text-decoration: none; cursor: pointer; transition: all 0.2s;
+        display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-nav-cta:hover { background: var(--accent-h); transform: translateY(-1px); }
+
+    /* ══════════════════════════════
+       HERO — Split layout (reference)
+       Left: text+buttons  Right: video
+    ══════════════════════════════ */
+    .hero {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        padding-top: 66px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Left content */
+    .hero-left {
+        display: flex; flex-direction: column; justify-content: center;
+        padding: 80px 56px 80px 72px;
+        position: relative; z-index: 2;
+    }
+
+    [data-theme="dark"] .hero-left {
+        background: linear-gradient(90deg, rgba(11,15,30,0.97) 0%, rgba(11,15,30,0.82) 100%);
+    }
+    [data-theme="light"] .hero-left {
+        background: linear-gradient(90deg, rgba(244,246,251,0.97) 0%, rgba(244,246,251,0.80) 100%);
+    }
+
+    .hero-badge {
+        display: inline-flex; align-items: center; gap: 7px;
+        background: rgba(59,130,246,0.1);
+        border: 1px solid rgba(59,130,246,0.28);
+        color: var(--accent); padding: 5px 14px; border-radius: 20px;
+        font-size: 12px; font-weight: 600; margin-bottom: 28px;
+        width: fit-content;
+    }
+
+    .hero-title {
+        font-size: clamp(38px, 4.5vw, 68px);
+        font-weight: 900; line-height: 1.06;
+        color: var(--text-primary);
+        letter-spacing: -1.5px;
+        margin-bottom: 22px;
+    }
+    .hero-title .grad {
+        background: linear-gradient(135deg, var(--accent), var(--purple), var(--green));
+        -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+
+    .hero-sub {
+        font-size: 16px; line-height: 1.7;
+        color: var(--text-sub);
+        max-width: 420px;
+        margin-bottom: 40px;
+    }
+
+    .hero-btns {
+        display: flex; gap: 12px; flex-wrap: wrap;
+        margin-bottom: 56px;
+    }
+
+    .btn-primary {
+        padding: 14px 30px;
+        background: linear-gradient(135deg, var(--accent), var(--purple));
+        border: none; border-radius: 10px;
+        font-size: 15px; font-weight: 700; color: #fff;
+        text-decoration: none; cursor: pointer; transition: all 0.2s;
+        display: inline-flex; align-items: center; gap: 8px;
+        box-shadow: 0 4px 20px rgba(59,130,246,0.35);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(59,130,246,0.45); }
+
+    .btn-secondary {
+        padding: 14px 30px;
+        background: var(--bg-card);
+        border: 1px solid var(--border); border-radius: 10px;
+        font-size: 15px; font-weight: 600; color: var(--text-primary);
+        text-decoration: none; cursor: pointer; transition: all 0.2s;
+        display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-secondary:hover { background: var(--bg-card-h); transform: translateY(-2px); }
+
+    /* Stats inline under buttons */
+    .hero-stats {
+        display: flex; gap: 32px;
+    }
+    .hero-stat-item { display: flex; flex-direction: column; gap: 2px; }
+    .hero-stat-num {
+        font-size: 26px; font-weight: 800; color: var(--text-primary);
+        font-family: 'JetBrains Mono', monospace;
+    }
+    .hero-stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+
+    /* Divider line between stats */
+    .hero-stats .divider {
+        width: 1px; background: var(--border); align-self: stretch; margin: 4px 0;
+    }
+
+    /* Right video */
+    .hero-right {
+        position: relative; overflow: hidden;
+    }
+    .hero-right video {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%;
+        object-fit: cover; z-index: 0;
+    }
+    /* Left-side fade so video blends into the text panel */
+    .hero-right::before {
+        content: '';
+        position: absolute; inset: 0; z-index: 1;
+        background: linear-gradient(90deg,
+            var(--bg) 0%,
+            transparent 30%,
+            transparent 100%);
+    }
+    [data-theme="light"] .hero-right::before {
+        background: linear-gradient(90deg,
+            var(--bg) 0%,
+            transparent 35%,
+            transparent 100%);
+    }
+
+    /* ══════════════════════════════
+       BELOW-HERO SECTIONS
+    ══════════════════════════════ */
+    .section-wrap { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
 
     /* Features */
-    .features{padding:80px 20px;max-width:1200px;margin:0 auto}
-    .section-header{text-align:center;margin-bottom:48px}
-    .section-header h2{font-size:36px;font-weight:800;color:#f1f5f9;margin-bottom:12px}
-    .section-header p{font-size:16px;color:#64748b;max-width:500px;margin:0 auto}
-    .features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
-    .feature-card{
-        background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);
-        border-radius:16px;padding:28px;transition:all 0.2s;
+    .features-section { padding: 96px 0; }
+    .section-label {
+        font-size: 12px; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 2px; color: var(--accent); margin-bottom: 12px;
     }
-    .feature-card:hover{background:rgba(255,255,255,0.05);border-color:rgba(59,130,246,0.3);transform:translateY(-4px)}
-    .feature-icon{
-        width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;
-        font-size:20px;margin-bottom:16px;
+    .section-title {
+        font-size: 36px; font-weight: 800; color: var(--text-primary);
+        margin-bottom: 14px; letter-spacing: -0.5px;
     }
-    .feature-card h3{font-size:17px;font-weight:700;color:#f1f5f9;margin-bottom:8px}
-    .feature-card p{font-size:14px;color:#64748b;line-height:1.6}
-
-    /* Tech stack */
-    .tech-section{padding:60px 20px;background:rgba(255,255,255,0.02);border-top:1px solid rgba(255,255,255,0.06);border-bottom:1px solid rgba(255,255,255,0.06)}
-    .tech-inner{max-width:900px;margin:0 auto;text-align:center}
-    .tech-inner h3{font-size:14px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:2px;margin-bottom:28px}
-    .tech-pills{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-    .tech-pill{
-        padding:8px 16px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);
-        border-radius:20px;font-size:13px;font-weight:600;color:#94a3b8;
-        display:flex;align-items:center;gap:6px;
+    .section-sub {
+        font-size: 16px; color: var(--text-sub); max-width: 480px;
+        line-height: 1.65; margin-bottom: 52px;
     }
 
-    /* CTA */
-    .cta-section{padding:80px 20px;text-align:center}
-    .cta-section h2{font-size:36px;font-weight:800;color:#f1f5f9;margin-bottom:12px}
-    .cta-section p{font-size:16px;color:#64748b;margin-bottom:32px}
+    .features-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 18px;
+    }
+    .feature-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 16px; padding: 28px;
+        transition: all 0.22s; cursor: default;
+    }
+    .feature-card:hover {
+        background: var(--bg-card-h);
+        border-color: var(--border-h);
+        transform: translateY(-4px);
+        box-shadow: 0 12px 40px rgba(59,130,246,0.1);
+    }
+    .feature-icon {
+        width: 48px; height: 48px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 20px; margin-bottom: 18px;
+    }
+    .feature-card h3 { font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+    .feature-card p  { font-size: 14px; color: var(--text-sub); line-height: 1.6; }
+
+    /* Tech */
+    .tech-section {
+        padding: 64px 0;
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        background: var(--bg-card);
+        transition: background 0.3s, border-color 0.3s;
+    }
+    .tech-inner { text-align: center; }
+    .tech-label {
+        font-size: 12px; font-weight: 600; color: var(--text-muted);
+        text-transform: uppercase; letter-spacing: 2px; margin-bottom: 28px;
+    }
+    .tech-pills { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .tech-pill {
+        padding: 8px 16px;
+        background: var(--pill-bg); border: 1px solid var(--pill-border);
+        border-radius: 20px; font-size: 13px; font-weight: 600;
+        color: var(--pill-color);
+        display: flex; align-items: center; gap: 6px;
+        transition: border-color 0.2s, color 0.2s;
+    }
+    .tech-pill:hover { border-color: var(--accent); color: var(--text-primary); }
+
+    /* CTA Banner */
+    .cta-section {
+        padding: 96px 0; text-align: center;
+    }
+    .cta-box {
+        background: linear-gradient(135deg, rgba(59,130,246,0.1), rgba(139,92,246,0.1));
+        border: 1px solid rgba(59,130,246,0.2);
+        border-radius: 24px; padding: 64px 40px;
+        position: relative; overflow: hidden;
+    }
+    .cta-box::before {
+        content: '';
+        position: absolute; top: -60px; left: 50%; transform: translateX(-50%);
+        width: 400px; height: 200px;
+        background: radial-gradient(ellipse, rgba(59,130,246,0.15), transparent 70%);
+        pointer-events: none;
+    }
+    .cta-box h2 {
+        font-size: 38px; font-weight: 800; color: var(--text-primary);
+        margin-bottom: 14px; letter-spacing: -0.5px;
+    }
+    .cta-box p { font-size: 16px; color: var(--text-sub); margin-bottom: 36px; }
 
     /* Footer */
-    .lp-footer{
-        padding:32px 40px;border-top:1px solid rgba(255,255,255,0.06);
-        display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+    .lp-footer {
+        padding: 28px 48px;
+        border-top: 1px solid var(--footer-border);
+        display: flex; align-items: center; justify-content: space-between;
+        flex-wrap: wrap; gap: 12px;
+        transition: border-color 0.3s;
     }
-    .lp-footer p{font-size:13px;color:#475569}
+    .lp-footer p { font-size: 13px; color: var(--text-muted); }
+    .lp-footer-links { display: flex; gap: 20px; }
+    .lp-footer-links a {
+        font-size: 13px; color: var(--text-muted);
+        text-decoration: none; transition: color 0.2s;
+    }
+    .lp-footer-links a:hover { color: var(--text-primary); }
 
-    @media(max-width:768px){
-        .lp-nav{padding:0 20px}
-        .lp-nav-links{display:none}
-        .hero{padding:80px 16px 40px}
-        .stats-bar{flex-direction:column}
-        .stat-bar-item{border-right:none;border-bottom:1px solid rgba(255,255,255,0.08)}
-        .stat-bar-item:last-child{border-bottom:none}
-        .lp-footer{flex-direction:column;text-align:center}
+    /* ══════════════════════════════
+       RESPONSIVE
+    ══════════════════════════════ */
+    @media (max-width: 960px) {
+        .hero { grid-template-columns: 1fr; }
+        .hero-right { height: 45vh; }
+        .hero-right::before { background: linear-gradient(to bottom, var(--bg) 0%, transparent 40%); }
+        .hero-left { padding: 60px 28px; }
+        .lp-nav { padding: 0 20px; }
+        .lp-nav-links { display: none; }
+        .hero-stats { gap: 20px; flex-wrap: wrap; }
+        .section-wrap { padding: 0 20px; }
+    }
+    @media (max-width: 640px) {
+        .hero-title { font-size: 36px; }
+        .hero-btns { flex-direction: column; }
+        .btn-primary, .btn-secondary { justify-content: center; }
+        .lp-footer { flex-direction: column; text-align: center; }
     }
     </style>
 </head>
 <body>
 
-<!-- Nav -->
+<!-- ── NAVBAR ── -->
 <nav class="lp-nav">
-    <div class="lp-logo">
-        <div class="logo-icon-wrap"><i class="fas fa-chart-line"></i></div>
-        <div>
-            <div>CryptoBot <span class="logo-tag">Pro</span></div>
+    <a href="/" class="lp-logo">
+        <div class="logo-icon-wrap">
+            <img src="{{ url_for('static', filename='icon.png') }}" alt="CryptoBot">
         </div>
-    </div>
+        <span class="lp-logo-text">CryptoBot</span>
+        <span class="lp-logo-tag">Pro</span>
+    </a>
+
     <div class="lp-nav-links">
         <a href="#features">Features</a>
         <a href="#tech">Technology</a>
         <a href="#cta">Get Started</a>
     </div>
-    <div class="lp-nav-actions">
-        <a href="{{ url_for('login') }}" class="btn-outline">Sign In</a>
-        <a href="{{ url_for('register') }}" class="btn-cta">Get Started</a>
+
+    <div class="lp-nav-right">
+        <!-- Light / Dark toggle -->
+        <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+            <i class="fas fa-moon" id="themeIcon"></i>
+        </button>
+        <a href="{{ url_for('login') }}" class="btn-nav-outline">Sign In</a>
+        <a href="{{ url_for('register') }}" class="btn-nav-cta">
+            <i class="fas fa-rocket"></i> Get Started
+        </a>
     </div>
 </nav>
 
-<!-- Hero -->
+<!-- ── HERO ── -->
 <section class="hero">
-    <div class="hero-bg"></div>
-    <div class="hero-content">
-        <div class="hero-badge"><i class="fas fa-robot"></i> AI-Powered Trading Bot</div>
+
+    <!-- LEFT: text -->
+    <div class="hero-left">
+        <div class="hero-badge">
+            <i class="fas fa-robot"></i> AI-Powered Trading Bot
+        </div>
+
         <h1 class="hero-title">
             Professional Crypto<br>
-            <span>Analysis &amp; Alerts</span>
+            <span class="grad">Analysis &amp; Alerts</span>
         </h1>
+
         <p class="hero-sub">
-            Real-time market analysis, 15+ technical indicators, ML predictions,
-            and instant Telegram alerts. Built on Binance API.
+            Real-time market analysis, 15+ technical indicators,
+            ML predictions and instant Telegram alerts.
+            Built on Binance API.
         </p>
+
         <div class="hero-btns">
-            <a href="{{ url_for('register') }}" class="btn-hero-primary">
+            <a href="{{ url_for('register') }}" class="btn-primary">
                 <i class="fas fa-rocket"></i> Start Trading
             </a>
-            <a href="{{ url_for('dashboard') }}" class="btn-hero-secondary">
+            <a href="{{ url_for('dashboard') }}" class="btn-secondary">
                 <i class="fas fa-chart-line"></i> View Dashboard
             </a>
         </div>
-        <div class="stats-bar">
-            <div class="stat-bar-item">
-                <div class="stat-bar-num">15+</div>
-                <div class="stat-bar-label">Indicators</div>
+
+        <div class="hero-stats">
+            <div class="hero-stat-item">
+                <span class="hero-stat-num">15+</span>
+                <span class="hero-stat-label">Indicators</span>
             </div>
-            <div class="stat-bar-item">
-                <div class="stat-bar-num">24/7</div>
-                <div class="stat-bar-label">Monitoring</div>
+            <div class="divider"></div>
+            <div class="hero-stat-item">
+                <span class="hero-stat-num">24/7</span>
+                <span class="hero-stat-label">Monitoring</span>
             </div>
-            <div class="stat-bar-item">
-                <div class="stat-bar-num">10+</div>
-                <div class="stat-bar-label">Symbols</div>
+            <div class="divider"></div>
+            <div class="hero-stat-item">
+                <span class="hero-stat-num">10+</span>
+                <span class="hero-stat-label">Symbols</span>
             </div>
-            <div class="stat-bar-item">
-                <div class="stat-bar-num">AI</div>
-                <div class="stat-bar-label">ML Predictions</div>
+            <div class="divider"></div>
+            <div class="hero-stat-item">
+                <span class="hero-stat-num">AI</span>
+                <span class="hero-stat-label">ML Predictions</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: video -->
+    <div class="hero-right">
+        <video autoplay muted loop playsinline>
+            <source src="{{ url_for('static', filename='video/18743334-hd_1920_1080_60fps.mp4') }}" type="video/mp4">
+        </video>
+    </div>
+
+</section>
+
+<!-- ── FEATURES ── -->
+<section class="features-section" id="features">
+    <div class="section-wrap">
+        <p class="section-label">Platform</p>
+        <h2 class="section-title">Everything you need</h2>
+        <p class="section-sub">A complete crypto trading analysis platform built for professionals — all in one place.</p>
+
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon" style="background:rgba(59,130,246,0.12);color:#3b82f6"><i class="fas fa-chart-candlestick"></i></div>
+                <h3>Real-Time Charts</h3>
+                <p>Professional candlestick charts powered by TradingView with live Binance data.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background:rgba(16,185,129,0.12);color:#10b981"><i class="fas fa-brain"></i></div>
+                <h3>AI Predictions</h3>
+                <p>LSTM machine learning models for price direction prediction with confidence scoring.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background:rgba(139,92,246,0.12);color:#8b5cf6"><i class="fas fa-satellite-dish"></i></div>
+                <h3>Smart Signals</h3>
+                <p>Multi-factor analysis combining RSI, MACD, Bollinger Bands, Stochastic and more.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background:rgba(245,158,11,0.12);color:#f59e0b"><i class="fab fa-telegram"></i></div>
+                <h3>Telegram Alerts</h3>
+                <p>Instant buy/sell notifications delivered to your Telegram with full analysis details.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background:rgba(239,68,68,0.12);color:#ef4444"><i class="fas fa-wallet"></i></div>
+                <h3>Portfolio Tracking</h3>
+                <p>Track crypto holdings with live prices, P&amp;L calculations and allocation charts.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background:rgba(6,182,212,0.12);color:#06b6d4"><i class="fas fa-shield-alt"></i></div>
+                <h3>Secure &amp; Private</h3>
+                <p>User auth, encrypted API keys, and secure database storage for all your data.</p>
             </div>
         </div>
     </div>
 </section>
 
-<!-- Features -->
-<section class="features" id="features">
-    <div class="section-header">
-        <h2>Everything you need</h2>
-        <p>A complete crypto trading analysis platform built for professionals</p>
-    </div>
-    <div class="features-grid">
-        <div class="feature-card">
-            <div class="feature-icon" style="background:rgba(59,130,246,0.12);color:#3b82f6"><i class="fas fa-chart-candlestick"></i></div>
-            <h3>Real-Time Charts</h3>
-            <p>Professional candlestick charts powered by TradingView Lightweight Charts with live Binance data.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-icon" style="background:rgba(16,185,129,0.12);color:#10b981"><i class="fas fa-brain"></i></div>
-            <h3>AI Predictions</h3>
-            <p>Machine learning models (LSTM) for price direction prediction with confidence scoring.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-icon" style="background:rgba(139,92,246,0.12);color:#8b5cf6"><i class="fas fa-satellite-dish"></i></div>
-            <h3>Smart Signals</h3>
-            <p>Multi-factor signal analysis combining RSI, MACD, Bollinger Bands, Stochastic and more.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-icon" style="background:rgba(245,158,11,0.12);color:#f59e0b"><i class="fab fa-telegram"></i></div>
-            <h3>Telegram Alerts</h3>
-            <p>Instant buy/sell signal notifications delivered to your Telegram with full analysis details.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-icon" style="background:rgba(239,68,68,0.12);color:#ef4444"><i class="fas fa-wallet"></i></div>
-            <h3>Portfolio Tracking</h3>
-            <p>Track your crypto holdings with live prices, P&amp;L calculations and allocation charts.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-icon" style="background:rgba(6,182,212,0.12);color:#06b6d4"><i class="fas fa-shield-alt"></i></div>
-            <h3>Secure &amp; Private</h3>
-            <p>User authentication, encrypted API keys, and secure database storage for all your data.</p>
-        </div>
-    </div>
-</section>
-
-<!-- Tech Stack -->
+<!-- ── TECH STACK ── -->
 <section class="tech-section" id="tech">
-    <div class="tech-inner">
-        <h3>Built With</h3>
-        <div class="tech-pills">
-            <span class="tech-pill"><i class="fab fa-python" style="color:#3b82f6"></i> Python Flask</span>
-            <span class="tech-pill"><i class="fas fa-database" style="color:#10b981"></i> SQLite / PostgreSQL</span>
-            <span class="tech-pill"><i class="fas fa-chart-line" style="color:#8b5cf6"></i> TradingView Charts</span>
-            <span class="tech-pill"><i class="fas fa-brain" style="color:#f59e0b"></i> TensorFlow / ML</span>
-            <span class="tech-pill"><i class="fas fa-exchange-alt" style="color:#ef4444"></i> Binance API</span>
-            <span class="tech-pill"><i class="fab fa-telegram" style="color:#06b6d4"></i> Telegram Bot</span>
-            <span class="tech-pill"><i class="fas fa-chart-bar" style="color:#3b82f6"></i> ApexCharts</span>
-            <span class="tech-pill"><i class="fas fa-lock" style="color:#10b981"></i> Flask-Login</span>
+    <div class="section-wrap">
+        <div class="tech-inner">
+            <p class="tech-label">Built With</p>
+            <div class="tech-pills">
+                <span class="tech-pill"><i class="fab fa-python" style="color:#3b82f6"></i> Python Flask</span>
+                <span class="tech-pill"><i class="fas fa-database" style="color:#10b981"></i> SQLite / PostgreSQL</span>
+                <span class="tech-pill"><i class="fas fa-chart-line" style="color:#8b5cf6"></i> TradingView Charts</span>
+                <span class="tech-pill"><i class="fas fa-brain" style="color:#f59e0b"></i> TensorFlow / ML</span>
+                <span class="tech-pill"><i class="fas fa-exchange-alt" style="color:#ef4444"></i> Binance API</span>
+                <span class="tech-pill"><i class="fab fa-telegram" style="color:#06b6d4"></i> Telegram Bot</span>
+                <span class="tech-pill"><i class="fas fa-chart-bar" style="color:#3b82f6"></i> ApexCharts</span>
+                <span class="tech-pill"><i class="fas fa-lock" style="color:#10b981"></i> Flask-Login</span>
+            </div>
         </div>
     </div>
 </section>
 
-<!-- CTA -->
+<!-- ── CTA ── -->
 <section class="cta-section" id="cta">
-    <h2>Ready to start trading smarter?</h2>
-    <p>Create your free account and connect to the bot in minutes</p>
-    <a href="{{ url_for('register') }}" class="btn-hero-primary" style="display:inline-flex">
-        <i class="fas fa-rocket"></i> Get Started Free
-    </a>
+    <div class="section-wrap">
+        <div class="cta-box">
+            <h2>Ready to trade smarter?</h2>
+            <p>Create your free account and connect to the bot in minutes.</p>
+            <a href="{{ url_for('register') }}" class="btn-primary" style="display:inline-flex">
+                <i class="fas fa-rocket"></i> Get Started Free
+            </a>
+        </div>
+    </div>
 </section>
 
-<!-- Footer -->
+<!-- ── FOOTER ── -->
 <footer class="lp-footer">
     <p>© 2026 CryptoBot Pro · Built with Python Flask &amp; Binance API</p>
-    <div style="display:flex;gap:16px">
-        <a href="{{ url_for('login') }}" style="font-size:13px;color:#475569">Sign In</a>
-        <a href="{{ url_for('register') }}" style="font-size:13px;color:#475569">Register</a>
-        <a href="{{ url_for('dashboard') }}" style="font-size:13px;color:#475569">Dashboard</a>
+    <div class="lp-footer-links">
+        <a href="{{ url_for('login') }}">Sign In</a>
+        <a href="{{ url_for('register') }}">Register</a>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
     </div>
 </footer>
 
 <script>
-(function(){
-    const t = localStorage.getItem('theme') || 'dark';
-    document.documentElement.setAttribute('data-theme', t);
+// ── Theme toggle ──
+(function () {
+    const html  = document.documentElement;
+    const btn   = document.getElementById('themeToggle');
+    const icon  = document.getElementById('themeIcon');
+
+    function apply(theme) {
+        html.setAttribute('data-theme', theme);
+        localStorage.setItem('lp_theme', theme);
+        icon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+    }
+
+    // Load saved preference
+    const saved = localStorage.getItem('lp_theme') || 'dark';
+    apply(saved);
+
+    btn.addEventListener('click', function () {
+        const current = html.getAttribute('data-theme');
+        apply(current === 'dark' ? 'light' : 'dark');
+    });
 })();
 </script>
 </body>

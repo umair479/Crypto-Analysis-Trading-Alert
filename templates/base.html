@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}CryptoBot Pro{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='icon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -27,7 +28,7 @@
         <div class="sidebar-header">
             <a href="/" class="sidebar-logo">
                 <div class="logo-icon-wrap">
-                    <i class="fas fa-chart-line"></i>
+                    <img src="{{ url_for('static', filename='icon.png') }}" alt="CryptoBot" style="width:100%;height:100%;object-fit:cover;border-radius:6px;">
                 </div>
                 <div class="logo-text-wrap">
                     <span class="logo-name">CryptoBot</span>

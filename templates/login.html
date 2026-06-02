@@ -1,70 +1,538 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign In — CryptoBot Pro</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='icon.png') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --accent:        #7c3aed;
+            --accent-light:  #9f5cff;
+            --accent-glow:   rgba(124,58,237,0.35);
+            --bg:            #0d0d14;
+            --bg-card:       #13131f;
+            --bg-input:      #1a1a2e;
+            --border:        rgba(124,58,237,0.25);
+            --border-focus:  rgba(124,58,237,0.7);
+            --text-primary:  #f0f0ff;
+            --text-secondary:#b0aac8;
+            --text-muted:    #6b6888;
+            --red:           #ef4444;
+            --green:         #10b981;
+        }
+
+        html, body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* ── Split Layout ── */
+        .auth-wrapper {
+            display: flex;
+            height: 100vh;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        /* LEFT PANEL — form */
+        .auth-left {
+            flex: 0 0 460px;
+            width: 460px;
+            min-width: 0;
+            background: var(--bg-card);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 48px 48px;
+            position: relative;
+            z-index: 2;
+            overflow: hidden;
+        }
+
+        /* Logo */
+        .auth-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 32px;
+        }
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 16px var(--accent-glow);
+            flex-shrink: 0;
+        }
+        .logo-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .logo-name {
+            font-size: 18px;
+            font-weight: 800;
+            background: linear-gradient(90deg, #fff, var(--accent-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .logo-tag {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--accent-light);
+            background: rgba(124,58,237,0.18);
+            border: 1px solid var(--border);
+            padding: 2px 7px;
+            border-radius: 20px;
+        }
+
+        /* Heading */
+        .auth-heading {
+            margin-bottom: 6px;
+        }
+        .auth-heading h1 {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1.2;
+        }
+        .auth-heading p {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        /* Flash messages */
+        .flash {
+            padding: 11px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .flash-error   { background: rgba(239,68,68,0.12);  border: 1px solid rgba(239,68,68,0.3);  color: #fca5a5; }
+        .flash-success { background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.3); color: #6ee7b7; }
+        .flash-info    { background: rgba(124,58,237,0.12); border: 1px solid var(--border);         color: #c4b5fd; }
+
+        /* Form */
+        .auth-form { margin-top: 32px; }
+
+        .form-group { margin-bottom: 18px; }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: .6px;
+            margin-bottom: 8px;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+        .input-wrap .input-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 14px;
+            pointer-events: none;
+            transition: color .2s;
+        }
+        .form-control {
+            width: 100%;
+            padding: 12px 14px 12px 40px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .form-control::placeholder { color: var(--text-muted); }
+        .form-control:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        .form-control:focus + .input-icon,
+        .input-wrap:focus-within .input-icon {
+            color: var(--accent-light);
+        }
+
+        .toggle-pw {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 14px;
+            padding: 0;
+            transition: color .2s;
+        }
+        .toggle-pw:hover { color: var(--accent-light); }
+
+        .form-error { font-size: 12px; color: var(--red); margin-top: 5px; }
+
+        /* Remember / Forgot row */
+        .form-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+        .remember-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .remember-wrap input[type="checkbox"] {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border);
+            border-radius: 4px;
+            background: var(--bg-input);
+            cursor: pointer;
+            position: relative;
+            transition: border-color .2s, background .2s;
+        }
+        .remember-wrap input[type="checkbox"]:checked {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+        .remember-wrap input[type="checkbox"]:checked::after {
+            content: '\f00c';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            font-size: 9px;
+            color: #fff;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .remember-wrap label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+        .forgot-link {
+            font-size: 13px;
+            color: var(--accent-light);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color .2s;
+        }
+        .forgot-link:hover { color: #fff; }
+
+        /* Submit button */
+        .btn-submit {
+            width: 100%;
+            padding: 13px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            letter-spacing: .3px;
+            box-shadow: 0 4px 20px var(--accent-glow);
+            transition: transform .2s, box-shadow .2s, opacity .2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px var(--accent-glow);
+        }
+        .btn-submit:active { transform: translateY(0); }
+
+        /* Footer link */
+        .auth-footer-link {
+            text-align: center;
+            margin-top: 28px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+        .auth-footer-link a {
+            color: var(--accent-light);
+            font-weight: 600;
+            text-decoration: none;
+            transition: color .2s;
+        }
+        .auth-footer-link a:hover { color: #fff; }
+
+        /* Divider */
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 24px 0;
+        }
+        .auth-divider span {
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+        .auth-divider p {
+            font-size: 12px;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        /* ── RIGHT PANEL — video ── */
+        .auth-right {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a0a3a 0%, #2d1b69 40%, #4c1d95 70%, #7c3aed 100%);
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .auth-right::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(124,58,237,0.3) 0%, rgba(76,29,149,0.5) 100%);
+            z-index: 1;
+        }
+
+        .auth-video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+            opacity: 0.92;
+        }
+
+        /* Vignette + overlay text */
+        .video-vignette {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(13,13,20,0.72) 0%, rgba(13,13,20,0.1) 55%, transparent 100%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .video-caption {
+            position: absolute;
+            bottom: 44px;
+            left: 44px;
+            z-index: 3;
+            pointer-events: none;
+            user-select: none;
+        }
+        .video-caption h2 {
+            font-size: 26px;
+            font-weight: 800;
+            color: #fff;
+            line-height: 1.3;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 16px rgba(0,0,0,0.5);
+        }
+        .video-caption p {
+            font-size: 13px;
+            color: rgba(255,255,255,0.6);
+            max-width: 320px;
+            line-height: 1.6;
+        }
+
+        /* Floating particles */
+        .particles {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: rgba(167,139,250,0.6);
+            animation: floatUp linear infinite;
+        }
+
+        @keyframes floatUp {
+            0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+            10%  { opacity: 1; }
+            90%  { opacity: 1; }
+            100% { transform: translateY(-20px) scale(1); opacity: 0; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%       { opacity: .6; transform: scale(1.4); }
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .auth-right { display: none; }
+            .auth-left  { flex: 1; width: 100%; padding: 40px 28px; overflow-y: auto; }
+            html, body { overflow: auto; height: auto; }
+        }
+    </style>
 </head>
 <body>
-<div class="auth-page">
-    <div class="auth-card">
+
+<div class="auth-wrapper">
+
+    <!-- ── LEFT: Form Panel ── -->
+    <div class="auth-left">
+
         <div class="auth-logo">
-            <div class="logo-icon-wrap"><i class="fas fa-chart-line"></i></div>
-            <div class="logo-text-wrap">
+            <div class="logo-icon"><img src="{{ url_for('static', filename='icon.png') }}" alt="CryptoBot"></div>
+            <div style="display:flex;align-items:center;gap:8px">
                 <span class="logo-name">CryptoBot</span>
                 <span class="logo-tag">Pro</span>
             </div>
         </div>
-        <h2 class="auth-title">Welcome back</h2>
-        <p class="auth-subtitle">Sign in to your trading account</p>
+
+        <div class="auth-heading">
+            <h1><br>Welcome Back</h1>
+            <p>Hey, welcome back to your special place</p>
+        </div>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}
-                    <div class="flash flash-{{ category }}" style="margin-bottom:16px">
+                    <div class="flash flash-{{ category }}">
                         <i class="fas fa-exclamation-circle"></i> {{ message }}
                     </div>
                 {% endfor %}
             {% endif %}
         {% endwith %}
 
-        <form method="POST">
+        <form method="POST" class="auth-form">
             {{ form.hidden_tag() }}
+
             <div class="form-group">
-                <label class="form-label"><i class="fas fa-user" style="margin-right:6px;color:var(--accent)"></i>Username</label>
-                {{ form.username(class="form-control", placeholder="Enter your username") }}
+                <label class="form-label">Username</label>
+                <div class="input-wrap">
+                    {{ form.username(class="form-control", placeholder="Enter your username") }}
+                    <i class="fas fa-user input-icon"></i>
+                </div>
                 {% if form.username.errors %}
-                    {% for e in form.username.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+                    {% for e in form.username.errors %}<div class="form-error"><i class="fas fa-circle-exclamation"></i> {{ e }}</div>{% endfor %}
                 {% endif %}
             </div>
+
             <div class="form-group">
-                <label class="form-label"><i class="fas fa-lock" style="margin-right:6px;color:var(--accent)"></i>Password</label>
-                {{ form.password(class="form-control", placeholder="Enter your password") }}
+                <label class="form-label">Password</label>
+                <div class="input-wrap">
+                    {{ form.password(class="form-control", placeholder="Enter your password", id="loginPassword") }}
+                    <i class="fas fa-lock input-icon"></i>
+                    <button type="button" class="toggle-pw" onclick="togglePw('loginPassword', this)">
+                        <i class="fas fa-eye-slash"></i>
+                    </button>
+                </div>
                 {% if form.password.errors %}
-                    {% for e in form.password.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+                    {% for e in form.password.errors %}<div class="form-error"><i class="fas fa-circle-exclamation"></i> {{ e }}</div>{% endfor %}
                 {% endif %}
             </div>
-            <div class="form-group" style="display:flex;align-items:center;gap:8px">
-                {{ form.remember() }}
-                <label for="{{ form.remember.id }}" style="font-size:13px;color:var(--text-secondary);cursor:pointer">Remember me</label>
+
+            <div class="form-row">
+                <div class="remember-wrap">
+                    {{ form.remember() }}
+                    <label for="{{ form.remember.id }}">Remember me</label>
+                </div>
+                <a href="#" class="forgot-link">Forgot Password?</a>
             </div>
-            <button type="submit" class="btn-auth">
+
+            <button type="submit" class="btn-submit">
                 <i class="fas fa-sign-in-alt"></i> Sign In
             </button>
         </form>
 
-        <div class="auth-footer">
-            Don't have an account? <a href="{{ url_for('register') }}">Create one</a>
+        <div class="auth-footer-link">
+            Don't have an account? <a href="{{ url_for('register') }}">Sign Up</a>
+        </div>
+
+    </div>
+
+    <!-- ── RIGHT: Video Panel ── -->
+    <div class="auth-right">
+
+        <div class="particles" id="particles"></div>
+
+        <video class="auth-video" autoplay muted loop playsinline>
+            <source src="{{ url_for('static', filename='video/crypto.mp4') }}" type="video/mp4">
+        </video>
+
+        <div class="video-vignette"></div>
+
+        <div class="video-caption">
+            <h2>Smart Crypto<br>Trading, Simplified.</h2>
+            <p>AI-powered signals &amp; real-time alerts<br>delivered straight to Telegram.</p>
         </div>
     </div>
+
 </div>
+
 <script>
+// Restore theme preference
 (function(){
     const t = localStorage.getItem('theme') || 'dark';
     document.documentElement.setAttribute('data-theme', t);
+})();
+
+// Password toggle
+function togglePw(id, btn) {
+    const inp = document.getElementById(id);
+    const icon = btn.querySelector('i');
+    if (inp.type === 'password') {
+        inp.type = 'text';
+        icon.className = 'fas fa-eye';
+    } else {
+        inp.type = 'password';
+        icon.className = 'fas fa-eye-slash';
+    }
+}
+
+// Generate floating particles
+(function() {
+    const container = document.getElementById('particles');
+    if (!container) return;
+    for (let i = 0; i < 18; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.style.left = Math.random() * 100 + '%';
+        p.style.width = p.style.height = (2 + Math.random() * 4) + 'px';
+        p.style.animationDuration = (8 + Math.random() * 14) + 's';
+        p.style.animationDelay = (Math.random() * 10) + 's';
+        p.style.opacity = (0.2 + Math.random() * 0.6).toString();
+        container.appendChild(p);
+    }
 })();
 </script>
 </body>
